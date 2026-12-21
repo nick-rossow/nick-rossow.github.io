@@ -172,7 +172,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a=='cfg'){saveCfg({url:$('#cu').value.trim(),token:$('#ck').value.trim()}).then(()=>location.reload());return}
  else if(a=='cpy'){const t=$('#gs');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select the text and copy it'});return}
  else if(a=='epick'){$('#ve').value=esug[+i]||'';$('#vec').innerHTML='';return}
- else if(a=='vpick'){const x=vsug[+i];if(x){$('#vn').value=x.n;$('#ve').value=x.e||'';$('#vg').value=x.g||'';vsug=[];$('#vs').innerHTML=''}return}
+ else if(a=='vpick'){const x=vsug[+i];if(x){rec().v.push({n:x.n,o:$('#vm').value=='Online',e:x.e||'',g:x.g||''});save()}}
  else if(a=='sync'){doSync();return}
  else if(a=='exp'){expo();return}
  else if(a=='zm'){zl=Math.max(0,Math.min(5,zl+(+i)));zoomApply();try{localStorage.setItem('rollzoom',zl)}catch(x){}}
@@ -251,7 +251,7 @@ async function imp(f){try{
  render()}
 render();
 const SID='',SV='Google Sheets';
-let ver=0,mcp=null,base=(()=>{try{return JSON.parse(localStorage.getItem('rollbase'))}catch(e){return null}})(),busy=false,err='',at=(()=>{try{return localStorage.getItem('rollat')||''}catch(e){return ''}})();const SYNC_OFF='Saved on this iPad. Add the Google Sheets link on the Data tab to sync.';
+let ver=0,mcp=null,base=(()=>{try{return JSON.parse(localStorage.getItem('rollbase'))}catch(e){return null}})(),busy=false,stage='',err='',at=(()=>{try{return localStorage.getItem('rollat')||''}catch(e){return ''}})();const SYNC_OFF='Saved on this iPad. Add the Google Sheets link on the Data tab to sync.';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stat=(r,id)=>r&&r.p.includes(id)?(r.o&&r.o.includes(id)?'Online':'In person'):'Absent';
 function sig(s){const P=s.people.map(p=>[p.id,p.first,p.last,p.status,p.rt||'',p.lid||'',p.rel||'',p.act||'Active',p.why||'',p.lid2||'',p.idt||''].join('|')).sort().join('#');
@@ -265,22 +265,22 @@ function diff(b,s){const ts=new Date().toISOString(),nm=id=>{const p=s.people.fi
   xv.forEach(v=>{const o=yv.find(w=>w.id===v.id);if(!o||!!o.o!==!!v.o||(o.e||'')!==(v.e||'')||(o.g||'')!==(v.g||''))V.push([ts,d,se,v.id,v.n,v.o?'Online':'In person',v.e||'',v.g||''])});
   yv.forEach(w=>{if(!xv.find(v=>v.id===w.id))V.push([ts,d,se,w.id,w.n,'Removed'])})});
  return{A,V,M:sig({people:s.people,att:{}})!==sig({people:b.people,att:{}})}}
-async function upsert(sh,ev,gone){const W=sh=='Visitors'?8:6,L=W==8?'H':'F',call=(t,i)=>mcp.callTool(SV,t,{spreadsheetId:SID,...i}),g=(r,i)=>r[i]==null?'':String(r[i]);
- const T=(await rd(sh+'!A2:'+L)).map(r=>Array.from({length:W},(_,i)=>g(r,i))),k=r=>r[1]+'|'+r[2]+'|'+r[3];let dirty=false;
+function applyRows(T,ev,gone,W){const g=(r,i)=>r[i]==null?'':String(r[i]);T=T.map(r=>Array.from({length:W},(_,i)=>g(r,i)));const k=r=>r[1]+'|'+r[2]+'|'+r[3];
  const last={};T.forEach((r,i)=>{if(r[1]&&r[3])last[k(r)]=i});
- const N=T.filter((r,i)=>r[1]&&r[3]&&last[k(r)]===i&&r[5]!==gone);if(N.length!==T.length)dirty=true;
- const pos={},upd=[],add=[];N.forEach((r,i)=>{pos[k(r)]=i});
+ const N=T.filter((r,i)=>r[1]&&r[3]&&last[k(r)]===i&&r[5]!==gone);let changed=N.length!==T.length;
+ const pos={};N.forEach((r,i)=>{pos[k(r)]=i});
  ev.forEach(r=>{r=Array.from({length:W},(_,j)=>g(r,j));const key=k(r),i=pos[key];
-  if(r[5]===gone){if(i!=null){N.splice(i,1);Object.keys(pos).forEach(x=>{if(pos[x]>i)pos[x]--});delete pos[key];dirty=true}}
-  else if(i!=null){if(N[i].slice(4).join('|')!==r.slice(4).join('|')){N[i]=r;upd.push(i)}}
-  else{pos[key]=N.length;N.push(r);add.push(r)}});
- if(dirty){await call('batch_clear_values',{ranges:[sh+'!A2:'+L]});if(N.length)await call('update_values',{range:sh+'!A2:'+L+(N.length+1),values:N})}
- else{for(const i of upd)await call('update_values',{range:sh+'!A'+(i+2)+':'+L+(i+2),values:[N[i]]});if(add.length)await call('append_values',{range:sh+'!A1',values:add})}}
+  if(r[5]===gone){if(i!=null){N.splice(i,1);Object.keys(pos).forEach(x=>{if(pos[x]>i)pos[x]--});delete pos[key];changed=true}}
+  else if(i!=null){if(N[i].slice(4).join('|')!==r.slice(4).join('|')){N[i]=r;changed=true}}
+  else{pos[key]=N.length;N.push(r);changed=true}});
+ return{N,changed,tlen:T.length}}
+function tableOps(sh,W,res){const L=W==8?'H':'F',o=[];if(!res.changed)return o;
+ if(res.N.length)o.push({tool:'update_values',range:sh+'!A2:'+L+(res.N.length+1),values:res.N});
+ if(res.tlen>res.N.length)o.push({tool:'batch_clear_values',ranges:[sh+'!A'+(res.N.length+2)+':'+L+(res.tlen+1)]});return o}
 function ecode(x){const c=x&&x.code;return c=='not_granted'?'The access code does not match the sheet script.':c=='bad_response'?'The web app did not answer correctly. In Deploy, set Who has access to Anyone, and use the URL ending in /exec.':c=='script'?'The script reported: '+x.message+' (check the tab names Members, Attendance and Visitors).':'Could not reach the web app. Check the URL ends in /exec and that Who has access is set to Anyone. Changes are kept on this iPad.'}
-const bad=(R,gone)=>{const s=new Set();let b=false;R.forEach(r=>{if(!r[1]||!r[3])return;const k=r[1]+'|'+r[2]+'|'+r[3];if(s.has(k)||r[5]===gone)b=true;s.add(k)});return b};
 function dirty(){return base===null?(S.people.length>0||Object.keys(S.att).length>0):sig(S)!==sig(base)}
 function setSy(){const e=$('#sy');if(!e)return;document.body.classList.toggle('bz',!!busy);
- const st=busy?'Syncing...':err?err:!mcp?SYNC_OFF:dirty()?'Changes not synced':(at?'Last synced '+at:'Not synced yet');
+ const st=busy?'Syncing'+(stage?' ('+stage+')':'')+'...':err?err:!mcp?SYNC_OFF:dirty()?'Changes not synced':(at?'Last synced '+at:'Not synced yet');
  e.innerHTML=`<span class='${err&&!busy?'er':''}'>${esc(st)}</span><button class='syn' data-a='sync' ${busy?'disabled':''}>Sync</button>`}
 async function rd(range){const r=await mcp.callTool(SV,'get_values',{spreadsheetId:SID,range},{cache:{refresh:true}});let d=r&&r.payload;if(typeof d=='string'){try{d=JSON.parse(d)}catch(e){d=null}}if(d&&!d.values&&d.content&&typeof d.content=='object')d=d.content;return d&&Array.isArray(d.values)?d.values:[]}
 const prow=p=>[p.id,p.first,p.last,p.status||'',p.rt||'',p.lid||'',p.rel||'',p.act=='Inactive'?'Inactive':'Active',p.why||'',p.lid2||'',p.idt||''];
@@ -290,35 +290,41 @@ function buildAtt(a,v){const c=(r,i)=>r[i]==null?'':String(r[i]),bt=(x,y)=>c(x,0
  a.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5);x.p=x.p.filter(y=>y!==id);x.o=x.o.filter(y=>y!==id);if(st=='In person')x.p.push(id);else if(st=='Online'){x.p.push(id);x.o.push(id)}});
  v.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5),i=x.v.findIndex(w=>w.id===id);if(st=='Removed'){if(i>=0)x.v.splice(i,1)}else if(i>=0)Object.assign(x.v[i],{o:st=='Online',e:c(r,6),g:c(r,7)});else x.v.push({id,n:c(r,4),o:st=='Online',e:c(r,6),g:c(r,7)})});
  return att}
-async function readSheet(){const[m,a,v]=await Promise.all([rd('Members!A2:K'),rd('Attendance!A2:F'),rd('Visitors!A2:H')]);
- const c=(r,i)=>r[i]==null?'':String(r[i]),rowIds=m.map(r=>c(r,0)),fresh=[];
- const people=m.map((r,i)=>{if(!rowIds[i]&&!c(r,1)&&!c(r,2))return null;if(!rowIds[i]){rowIds[i]='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh.push(i)}const st=c(r,3).trim(),k=st.toLowerCase()[0];return{id:rowIds[i],first:c(r,1).trim(),last:c(r,2).trim(),status:k=='b'?'Bro':k=='s'?'Sis':k=='y'?'Youth':st,rt:c(r,4),lid:c(r,5),rel:c(r,6),act:/^inact/i.test(c(r,7))?'Inactive':'Active',why:c(r,8),lid2:c(r,9),idt:c(r,10)}}).filter(Boolean);
- if(fresh.length)await mcp.callTool(SV,'update_values',{spreadsheetId:SID,range:'Members!A2:A'+(m.length+1),values:rowIds.map(x=>[x])});
- return{people,a,v}}
+async function rdMany(ranges){if(mcp.many)return mcp.many(ranges.map(r=>({tool:'get_values',range:r})));return Promise.all(ranges.map(rd))}
+async function wrMany(ops){if(!ops.length)return;if(mcp.many){await mcp.many(ops);return}
+ await Promise.all(ops.map(o=>mcp.callTool(SV,o.tool,{spreadsheetId:SID,...(o.range?{range:o.range}:{}),...(o.ranges?{ranges:o.ranges}:{}),...(o.values?{values:o.values}:{})})))}
+async function readSheet(){const[m,a,v]=await rdMany(['Members!A2:K','Attendance!A2:F','Visitors!A2:H']);
+ const c=(r,i)=>r[i]==null?'':String(r[i]),rowIds=m.map(r=>c(r,0));let fresh=false;
+ const people=m.map((r,i)=>{if(!rowIds[i]&&!c(r,1)&&!c(r,2))return null;if(!rowIds[i]){rowIds[i]='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh=true}const st=c(r,3).trim(),k=st.toLowerCase()[0];return{id:rowIds[i],first:c(r,1).trim(),last:c(r,2).trim(),status:k=='b'?'Bro':k=='s'?'Sis':k=='y'?'Youth':st,rt:c(r,4),lid:c(r,5),rel:c(r,6),act:/^inact/i.test(c(r,7))?'Inactive':'Active',why:c(r,8),lid2:c(r,9),idt:c(r,10)}}).filter(Boolean);
+ return{people,a,v,mlen:m.length,fresh}}
 function mergeP(b,l,r){const rs=p=>prow(p).join('|'),M=x=>{const o={};x.forEach(p=>o[p.id]=p);return o},B=M(b||[]),L=M(l),R=M(r),out=[];
  new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)]).forEach(id=>{const bl=B[id],ll=L[id],rr=R[id];let x;
   if(b===null)x=ll||rr;else{const lc=ll?(!bl||rs(ll)!==rs(bl)):!!bl;x=lc?ll:rr}
   if(x)out.push(x)});return out}
 async function doSync(){
  if(!mcp){err=SYNC_OFF;setSy();return}
- if(busy)return;busy=true;err='';setSy();
- try{const R=await readSheet();ensureIds();
+ if(busy)return;busy=true;err='';stage='reading the sheet';setSy();
+ try{const R=await readSheet();ensureIds();stage='sending changes';setSy();
   const loc=clone(S),b=base?clone(base):{people:[],att:{}},e=diff(b,loc),merged=mergeP(base?base.people:null,loc.people,R.people);relink(merged);
-  if(sig({people:merged,att:{}})!==sig({people:R.people,att:{}})){await mcp.callTool(SV,'batch_clear_values',{spreadsheetId:SID,ranges:['Members!A2:K']});if(merged.length)await mcp.callTool(SV,'update_values',{spreadsheetId:SID,range:'Members!A2:K'+(merged.length+1),values:merged.map(prow)})}
-  if(e.A.length||bad(R.a,'Absent'))await upsert('Attendance',e.A,'Absent');
-  if(e.V.length||bad(R.v,'Removed'))await upsert('Visitors',e.V,'Removed');
-  const[a2,v2]=await Promise.all([rd('Attendance!A2:F'),rd('Visitors!A2:H')]);
-  S={people:merged,att:buildAtt(a2,v2),ecc:S.ecc};base=clone(S);at=stamp();
+  const ops=[];
+  if(R.fresh||sig({people:merged,att:{}})!==sig({people:R.people,att:{}})){if(merged.length)ops.push({tool:'update_values',range:'Members!A2:K'+(merged.length+1),values:merged.map(prow)});if(R.mlen>merged.length)ops.push({tool:'batch_clear_values',ranges:['Members!A'+(merged.length+2)+':K'+(R.mlen+1)]})}
+  const ra=applyRows(R.a,e.A,'Absent',6),rv=applyRows(R.v,e.V,'Removed',8);
+  ops.push(...tableOps('Attendance',6,ra),...tableOps('Visitors',8,rv));
+  await wrMany(ops);
+  S={people:merged,att:buildAtt(ra.N,rv.N),ecc:S.ecc};base=clone(S);at=stamp();
   try{localStorage.setItem('roll1',JSON.stringify(S));localStorage.setItem('rollbase',JSON.stringify(base));localStorage.setItem('rollat',at)}catch(x){}
  }catch(x){err=ecode(x)}
- busy=false;setSy();render()}
-const GS="// Sunday Roll: Google Sheets Link. Paste this into Extensions > Apps Script\n// in the Claude_Roll spreadsheet, change ACCESS_CODE, then deploy as a web app.\nvar ACCESS_CODE = 'change-this-code';\n\nfunction doPost(e) {\n  var out;\n  try {\n    var b = JSON.parse(e.postData.contents);\n    if (b.token !== ACCESS_CODE) throw new Error('bad access code');\n    out = { ok: true, values: run(b) };\n  } catch (err) {\n    out = { ok: false, error: String(err) };\n  }\n  return ContentService.createTextOutput(JSON.stringify(out))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet() {\n  return ContentService.createTextOutput('Sunday Roll link is running.');\n}\n\nfunction part(r) {\n  var i = r.indexOf('!');\n  return { s: SpreadsheetApp.getActive().getSheetByName(r.slice(0, i)), a: r.slice(i + 1) };\n}\n\nfunction put(p, values) {\n  var t = p.s.getRange(p.a);\n  var r = p.s.getRange(t.getRow(), t.getColumn(), values.length, values[0].length);\n  r.setNumberFormat('@');\n  r.setValues(values);\n}\n\nfunction run(b) {\n  var lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    var p;\n    if (b.tool === 'get_values') {\n      p = part(b.range);\n      var v = p.s.getRange(p.a).getDisplayValues();\n      while (v.length > 0 && v[v.length - 1].join('') === '') v.pop();\n      return v;\n    }\n    if (b.tool === 'append_values') {\n      p = part(b.range);\n      var n = b.values.length, w = b.values[0].length;\n      var r = p.s.getRange(p.s.getLastRow() + 1, 1, n, w);\n      r.setNumberFormat('@');\n      r.setValues(b.values);\n      return [];\n    }\n    if (b.tool === 'update_values') {\n      put(part(b.range), b.values);\n      return [];\n    }\n    if (b.tool === 'batch_clear_values') {\n      for (var i = 0; i !== b.ranges.length; i++) {\n        p = part(b.ranges[i]);\n        p.s.getRange(p.a).clearContent();\n      }\n      return [];\n    }\n    throw new Error('unknown action');\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
+ busy=false;stage='';setSy();render()}
+const GS="// Sunday Roll: Google Sheets link. Paste this into Extensions > Apps Script\n// in the Claude_Roll spreadsheet, change ACCESS_CODE, then deploy as a web app.\nvar ACCESS_CODE = 'change-this-code';\n\nfunction doPost(e) {\n  var out, lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(20000);\n    var b = JSON.parse(e.postData.contents);\n    if (b.token !== ACCESS_CODE) throw new Error('bad access code');\n    if (b.ops) {\n      var rs = [];\n      for (var i = 0; i !== b.ops.length; i++) rs.push(run(b.ops[i]));\n      out = { ok: true, results: rs };\n    } else {\n      out = { ok: true, values: run(b) };\n    }\n  } catch (err) {\n    out = { ok: false, error: String(err) };\n  } finally {\n    try { lock.releaseLock(); } catch (x) {}\n  }\n  return ContentService.createTextOutput(JSON.stringify(out))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet() {\n  return ContentService.createTextOutput('Sunday Roll link is running.');\n}\n\nfunction part(r) {\n  var i = r.indexOf('!');\n  return { s: SpreadsheetApp.getActive().getSheetByName(r.slice(0, i)), a: r.slice(i + 1) };\n}\n\nfunction put(p, values) {\n  var t = p.s.getRange(p.a);\n  var r = p.s.getRange(t.getRow(), t.getColumn(), values.length, values[0].length);\n  r.setNumberFormat('@');\n  r.setValues(values);\n}\n\nfunction run(b) {\n  var p;\n  if (b.tool === 'get_values') {\n    p = part(b.range);\n    var v = p.s.getRange(p.a).getDisplayValues();\n    while (v.length > 0 && v[v.length - 1].join('') === '') v.pop();\n    return v;\n  }\n  if (b.tool === 'append_values') {\n    p = part(b.range);\n    var n = b.values.length, w = b.values[0].length;\n    var r = p.s.getRange(p.s.getLastRow() + 1, 1, n, w);\n    r.setNumberFormat('@');\n    r.setValues(b.values);\n    return [];\n  }\n  if (b.tool === 'update_values') {\n    put(part(b.range), b.values);\n    return [];\n  }\n  if (b.tool === 'batch_clear_values') {\n    for (var i = 0; i !== b.ranges.length; i++) {\n      p = part(b.ranges[i]);\n      p.s.getRange(p.a).clearContent();\n    }\n    return [];\n  }\n  throw new Error('unknown action');\n}\n";
 var CFG={};const cfgv=k=>CFG[k]||'';
-function mkAdapter(cfg){return{callTool:async(sv,tool,a)=>{
- let r,j;try{r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:cfg.token,tool,range:a.range,ranges:a.ranges,values:a.values})})}catch(e){const x=new Error('network');x.code='network';throw x}
- try{j=await r.json()}catch(e){const x=new Error('bad response');x.code='bad_response';throw x}
- if(!j.ok){const x=new Error(j.error||'error');x.code=/access code/i.test(j.error||'')?'not_granted':'script';throw x}
- return{payload:{values:j.values||[]}}}}}
+function mkAdapter(cfg){let nb=false;
+ const post=async body=>{let r,j;try{r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:cfg.token,...body})})}catch(e){const x=new Error('network');x.code='network';throw x}
+  try{j=await r.json()}catch(e){const x=new Error('bad response');x.code='bad_response';throw x}
+  if(!j.ok){const x=new Error(j.error||'error');x.code=/access code/i.test(j.error||'')?'not_granted':'script';throw x}return j};
+ const one=o=>post({tool:o.tool,range:o.range,ranges:o.ranges,values:o.values});
+ return{callTool:async(sv,tool,a)=>{const j=await one({tool,range:a.range,ranges:a.ranges,values:a.values});return{payload:{values:j.values||[]}}},
+  many:async ops=>{if(!nb){try{const j=await post({ops:ops.map(o=>({tool:o.tool,range:o.range,ranges:o.ranges,values:o.values}))});return j.results}catch(x){if(!/unknown action/i.test(x.message))throw x;nb=true}}
+   const out=[];for(const o of ops){const j=await one(o);out.push(j.values||[])}return out}}}
 
 const lj=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},ub=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function dk(pw,salt){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
