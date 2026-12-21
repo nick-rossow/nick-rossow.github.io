@@ -39,16 +39,17 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 #lst{column-count:var(--zc,4);column-width:var(--zw,150px);column-gap:10px}#lst .p{margin:0;border-radius:0;border-width:0 0 1px 0;break-inside:avoid;padding:calc(var(--zf,15px)*.55) 6px;gap:calc(var(--zf,15px)*.55)}#lst .tick{width:calc(var(--zf,15px)*1.6);height:calc(var(--zf,15px)*1.6);font-size:var(--zf,15px)}#lst .nm{font-size:var(--zf,15px);line-height:1.25}#lst .tag{font-size:calc(var(--zf,15px)*.8);padding:1px 8px}.seg button:disabled{opacity:.4}.p.ol{background:#dbeaf5;border-color:var(--ac)}.p.ol .tick{background:var(--ac);border-color:var(--ac);color:var(--acx)}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .p.ol{background:#173443}}:root[data-theme="dark"] .p.ol{background:#173443}
 .tl{width:100%;border-collapse:collapse;font-size:15px}.tl td,.tl th{border:1px solid var(--ln);padding:8px 10px;text-align:center}.tl td:first-child,.tl th:first-child{text-align:left}.tl th{color:var(--mu);font-weight:600;font-size:14px}.tl tr.hd th{background:var(--bg)}.tl th.ti{font-size:19px;color:var(--tx);border:0;text-align:left;padding:2px 10px 8px}.tl td.sm{font-weight:700;color:var(--ac);vertical-align:middle;background:var(--bg)}.tg{display:grid;gap:16px}
 select:required:invalid{color:var(--mu)}select option{color:var(--tx)}input::placeholder,textarea::placeholder{color:var(--mu)}#lst .fg{break-inside:avoid}
+.syn{border:0;background:#d9730d;color:#fff;border-radius:10px;padding:10px 24px;font-weight:700;min-height:42px;font-size:16px}.syn:disabled{opacity:.6}.er{color:var(--bad)}body.bz #v,body.bz nav{pointer-events:none;opacity:.6}
 </style></head><body><div class="w">
-<div id="sy" class="mu" style="font-size:14px;margin:0 2px 8px;display:flex;gap:10px;align-items:center;min-height:34px"></div><nav id="nav"></nav><div id="v"></div></div>
+<div id="sy" class="mu" style="font-size:14px;margin:0 0 8px;padding:6px 2px;display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:34px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)"></div><nav id="nav"></nav><div id="v"></div></div>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={people:[],att:{}};
 try{const r=localStorage.getItem('roll1');if(r)S=JSON.parse(r)}catch(e){}
-const save=()=>{try{localStorage.setItem('roll1',JSON.stringify(S))}catch(e){};ver++;syncOut()};
+const save=()=>{try{localStorage.setItem('roll1',JSON.stringify(S))}catch(e){};ver++;setSy()};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let zl=(()=>{try{const v=parseInt(localStorage.getItem('rollzoom'));return v>=0&&v<=5?v:2}catch(e){return 2}})(),ty='',grp=true,tab='roll',date=iso(new Date()),ses='AM',q='',hd=iso(new Date()),pid='',edit=null,armed=null,msg='';
+let vsort=(()=>{try{return localStorage.getItem('rollvsort')=='f'?'f':'s'}catch(e){return 's'}})(),zl=(()=>{try{const v=parseInt(localStorage.getItem('rollzoom'));return v>=0&&v<=5?v:2}catch(e){return 2}})(),ty='',grp=true,tab='roll',date=iso(new Date()),ses='AM',q='',hd=iso(new Date()),pid='',edit=null,armed=null,msg='';
 const key=()=>date+'|'+ses;
 const rec=()=>S.att[key()]||(S.att[key()]={p:[],v:[]});
 const nice=d=>{const x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
@@ -93,14 +94,16 @@ roll(){const r=S.att[key()]||{p:[],v:[]};
  return `<div class="row"><input type="date" id="dt" value="${date}"><div class="seg"><button data-a="ses" data-i="AM" class="${ses=='AM'?'on':''}">Morning</button><button data-a="ses" data-i="PM" class="${ses=='PM'?'on':''}">Afternoon</button></div><div class="seg"><button data-a="zm" data-i="-1" ${zl==0?'disabled':''}>Zoom −</button><button data-a="zm" data-i="1" ${zl==5?'disabled':''}>Zoom +</button></div><button class="btn g" data-a="jv" style="margin-left:auto">Jump To Visitors</button></div>
  <div class="stats"><div class="stat"><b>${r.p.length}/${S.people.filter(act).length}</b><span>Members Present (${r.p.length-(r.o||[]).length} In Person, ${(r.o||[]).length} Online)</span></div><div class="stat"><b>${r.v.length}</b><span>Visitors Today (${r.v.filter(v=>!v.o).length} In Person, ${r.v.filter(v=>v.o).length} Online)</span></div><div class="stat"><b>${allV()}</b><span>Visitors, Running Total</span></div></div>
  <div class="row"><div class="seg"><button data-a="grp" data-i="0" class="${!grp?'on':''}">Z–A List</button><button data-a="grp" data-i="1" class="${grp?'on':''}">Families</button></div><input id="q" type="text" placeholder="Search Name" value="${esc(q)}"></div><p class="mu" style="margin:0 0 8px">Tap once for in person, again for online, a third time to clear.</p><div id="lst">${lst()}</div>
- <div class="row" style="justify-content:space-between;margin:20px 0 8px"><h2 id="vsec" style="margin:0">Visitors</h2><button class="btn g" data-a="top">Back To Top</button></div><div class="row"><input id="vn" type="text" placeholder="Visitor Name"><input id="ve" type="text" placeholder="Home Ecclessia" autocomplete="off"><select id="vg" required style="min-width:150px"><option value="">Bro / Sis / Youth</option><option>Bro</option><option>Sis</option><option>Youth</option></select><select id="vm"><option>In Person</option><option>Online</option></select><button class="btn" data-a="addv">Add Visitor</button></div><div id="vec" class="row" style="margin:-4px 0 6px"></div><div id="vs" class="row" style="margin:-4px 0 10px">${vchips('')}</div>
+ <div class="row" style="justify-content:space-between;margin:20px 0 8px"><div class="row" style="margin:0"><h2 id="vsec" style="margin:0">Visitors</h2><div class="seg"><button data-a="vsort" data-i="s" class="${vsort=='s'?'on':''}">Surname</button><button data-a="vsort" data-i="f" class="${vsort=='f'?'on':''}">Most Frequent</button></div></div><button class="btn g" data-a="top">Back To Top</button></div><div class="row"><input id="vn" type="text" placeholder="Visitor Name"><input id="ve" type="text" placeholder="Home Ecclessia" autocomplete="off"><select id="vg" required style="min-width:150px"><option value="">Bro / Sis / Youth</option><option>Bro</option><option>Sis</option><option>Youth</option></select><select id="vm"><option>In Person</option><option>Online</option></select><button class="btn" data-a="addv">Add Visitor</button></div><div id="vec" class="row" style="margin:-4px 0 6px"></div><div id="vs" class="row" style="margin:-4px 0 10px">${vchips('')}</div>
  ${r.v.map((v,i)=>`<div class="card row" style="margin-bottom:6px"><span class="nm" style="flex:1">${esc(v.n)}<small>${esc([v.g,v.e].filter(Boolean).join(' · '))}</small></span><button class="btn g" data-a="vm" data-i="${i}">${v.o?'Online':'In Person'}</button><button class="x" data-a="delv" data-i="${i}">Remove</button></div>`).join('')}`},
 people(){const e=S.people.find(p=>p.id===edit)||{first:'',last:'',status:'',rel:''};
  return `<div class="row"><button class="btn g" data-a="exp">Export Members To CSV</button><span id="em" class="mu"></span></div><div class="card"><b>Import From CSV Or Excel</b><p class="mu" style="margin:4px 0 8px">Columns: First name, Last name, Status (Bro, Sis, Youth), Married to / child of. Members already listed are skipped.</p><input type="file" id="fl" accept=".csv,.xlsx,.xls"><p style="margin:8px 0 0">${esc(msg)}</p></div><div class="card"><b>${edit?'Edit Member':'New Member'}</b><p class="mu" style="margin:4px 0 8px">${edit?'':'Add all members over the age of X'}</p><div class="row"><input id="pf" type="text" placeholder="First Name" value="${esc(e.first)}"><input id="pl" type="text" placeholder="Last Name" value="${esc(e.last)}"></div>
  <div class="row"><select id="ps" required><option value="">Status</option>${['Bro','Sis','Youth'].map(s=>`<option ${e.status==s?'selected':''}>${s}</option>`).join('')}</select><select id="pt">${['Married to','Child of'].map(s=>`<option value="${s}" ${e.rt==s?'selected':''}>${s.replace(/\b[a-z]/g,c=>c.toUpperCase())}</option>`).join('')}</select><select id="pr" required><option value="">${e.rel&&!e.lid?'Keep: '+esc(e.rel):'Linked Member'}</option>${e.rel&&!e.lid?'<option value="-">Remove Link</option>':''}${sorted().filter(o=>o.id!==e.id).map(o=>`<option value="${o.id}" ${o.id===e.lid?'selected':''}>${esc(full(o))}</option>`).join('')}</select></div>
- <div class="row"><select id="pa"><option>Active</option><option ${e.act=='Inactive'?'selected':''}>Inactive</option></select><input id="pw" type="text" placeholder="Reason If Inactive" value="${esc(e.why||'')}"></div>
+ <div class="row"><select id="pa"><option>Active</option><option ${e.act=='Inactive'?'selected':''}>Inactive</option></select><input id="pw" type="text" placeholder="Reason If Inactive" value="${esc(e.why||'')}"><label class="mu" style="display:flex;flex-direction:column;font-size:13px">Date Made Inactive<input type="date" id="pd" value="${e.idt||iso(new Date())}"></label></div>
  <button class="btn" data-a="saveP">${edit?'Save Changes':'Add Member'}</button> ${edit?'<button class="btn g" data-a="cancel">Cancel</button>':''}</div>
  <div class="row"><input id="q" type="text" placeholder="Search Name" value="${esc(q)}"></div><div id="plst">${plst()}</div>`},
+inactive(){const L=zsort().filter(p=>p.act=='Inactive'),dmy=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'Not recorded';
+ return `<h2 style="margin-top:0">Inactive Members</h2><p class="mu">${L.length} inactive</p>`+(L.map(p=>`<div class="p"><span class="nm">${esc(full(p))}<small>Reason: ${esc(p.why||'Not recorded')}</small><small>Date Made Inactive: ${dmy(p.idt)}</small></span><button class="btn g" data-a="react" data-i="${p.id}">Make Active</button><button class="btn g" data-a="ed2" data-i="${p.id}">Edit</button></div>`).join('')||'<p class="mu">No inactive members.</p>')},
 visitors(){const L=vmap();return `<div class="stats"><div class="stat"><b>${allV()}</b><span>Visits, Running Total</span></div><div class="stat"><b>${L.length}</b><span>Different Visitors</span></div><div class="stat"><b>${L.filter(x=>x.ds.length>1).length}</b><span>Visited More Than Once</span></div></div><div class="row"><input id="q" type="text" placeholder="Search Visitor" value="${esc(q)}"></div><div id="plst">${vlst()}</div>`},
 history(){const p=S.people.find(x=>x.id===pid);
  const sess=Object.entries(S.att).filter(([k,r])=>r.p.length||r.v.length);
@@ -118,13 +121,13 @@ history(){const p=S.people.find(x=>x.id===pid);
  <p class="mu">Visitors, Running Total: ${allV()} (Bro ${vcount('Bro')}, Sis ${vcount('Sis')}, Youth ${vcount('Youth')})</p>`},
 data(){return `<h2 style="margin-top:0">Import Members</h2><p class="mu">CSV or Excel with columns like First name, Last name, Status (Bro, Sis or Youth), and Married to / child of. People already on the roll are skipped.</p>
  <input type="file" id="fl" accept=".csv,.xlsx,.xls"><p>${esc(msg)}</p>
- <h2>Google Sheets Link</h2><p class="mu">Optional. Syncs members, attendance and visitors with a Google spreadsheet.</p>
+ <h2>Google Sheets Link</h2><p class="mu">Optional. The app works offline. Tap the orange Sync button at the top right to send your changes to a Google spreadsheet and bring in anyone else's.</p>
  <div class="row"><input id="cu" type="text" placeholder="Web App URL" value="${esc(cfgv('url'))}"></div>
  <div class="row"><input id="ck" type="password" autocomplete="off" placeholder="Access Code" style="flex:1;min-width:140px" value="${esc(cfgv('token'))}"><button class="btn" data-a="cfg">Save And Connect</button></div>
  <details class="card"><summary><b>Setup Steps And Script</b></summary>
  <ol><li>Open your Google spreadsheet. Add three tabs named Members, Attendance and Visitors, with the header rows shown in the setup notes.</li><li>Choose Extensions, then Apps Script. Delete any code and paste the script below.</li><li>Change the access code on the first line to your own, then save.</li><li>Choose Deploy, New deployment, type Web app. Set Execute as: Me and Who has access: Anyone. Deploy and allow access.</li><li>Copy the Web app URL, paste it above with the same access code, and tap Save And Connect.</li></ol>
  <textarea id="gs" readonly rows="10" style="width:100%;font:13px monospace">${esc(GS)}</textarea><div class="row" style="margin-top:8px"><button class="btn g" data-a="cpy">Copy Script</button></div></details>
- <h2>Backup</h2><p class="mu">Records are always saved on this iPad, and to the Google sheet when it is linked. Copy a backup and keep it somewhere safe.</p>
+ <h2>Backup</h2><p class="mu">Records are saved on this iPad. Tap Sync to send them to the Google sheet. Copy a backup and keep it somewhere safe.</p>
  <div class="row"><button class="btn" data-a="bk">Copy Backup</button></div>
  <textarea id="rs" rows="4" placeholder="Paste A Backup Here To Restore" style="width:100%"></textarea>
  <div class="row" style="margin-top:8px"><button class="btn g" data-a="rest">Restore Backup</button></div>`}};
@@ -152,17 +155,17 @@ document.addEventListener('focusin',e=>{if(e.target.id=='ve')$('#vec').innerHTML
 document.addEventListener('focusout',e=>{if(e.target.id=='ve')setTimeout(()=>{const c=$('#vec');if(c)c.innerHTML=''},250)});
 let vsug=[];
 function vchips(t){const cur=new Set(((S.att[key()]||{}).v||[]).map(v=>String(v.n).trim().toLowerCase())),s=t.trim().toLowerCase();
- vsug=vmap().filter(x=>!cur.has(x.n.toLowerCase())&&(!s||x.n.toLowerCase().includes(s))).sort((a,b)=>{const sr=x=>{const w=String(x.n).trim().split(/\s+/);return w[w.length-1].toLowerCase()};return sr(a).localeCompare(sr(b))||a.n.toLowerCase().localeCompare(b.n.toLowerCase())}).slice(0,40);
+ vsug=vmap().filter(x=>!cur.has(x.n.toLowerCase())&&(!s||x.n.toLowerCase().includes(s))).sort((a,b)=>{const sr=x=>{const w=String(x.n).trim().split(/\s+/);return w[w.length-1].toLowerCase()};return (vsort=='f'?b.ds.length-a.ds.length:0)||sr(a).localeCompare(sr(b))||a.n.toLowerCase().localeCompare(b.n.toLowerCase())}).slice(0,40);
  return (vsug.length?'<span class="mu" style="font-size:14px">Previous Visitors:</span>':'')+vsug.map((x,i)=>`<button class='btn g' data-a='vpick' data-i='${i}' style='padding:6px 14px;min-height:36px'>${esc(x.n)}</button>`).join('')}
 function vmap(){const m={};Object.entries(S.att).forEach(([k,r])=>(r.v||[]).forEach(v=>{const n=String(v.n).trim(),id=n.toLowerCase();const z=m[id]=m[id]||{n,ds:[]};z.ds.push(v.o?k+'|O':k);if(v.e)z.e=v.e;if(v.g)z.g=v.g}));return Object.values(m).sort((a,b)=>a.n.localeCompare(b.n))}
 function vlst(){const L=vmap().filter(x=>!q||x.n.toLowerCase().includes(q.toLowerCase()));
  return L.map(x=>`<div class="p"><span class="nm">${esc(x.n)}<small>${esc([x.g,x.e].filter(Boolean).join(' · '))}</small><small>${esc(x.ds.sort().reverse().map(k=>{const[d,s,o]=k.split('|');return d+(s=='AM'?' morning':' afternoon')+(o?' (online)':'')}).join('; '))}</small></span><span class="tag">${x.ds.length} visit${x.ds.length==1?'':'s'}</span></div>`).join('')||'<p class="mu">No visitors recorded yet. Add them on the Roll tab.</p>'}
 let fstart=new Set();
 function famOrder(){const out=[];fstart=new Set();let pm=false;fams().forEach(g=>{g=[...g].sort((a,b)=>isCh(a)-isCh(b));if(g.length>1||pm)fstart.add(g[0].id);pm=g.length>1;out.push(...g)});return out}
-function plst(){return famOrder().filter(match).map(p=>`<div class="p" style="${fstart.has(p.id)?'margin-top:14px;':''}${p.act=='Inactive'?'opacity:.6':''}"><span class="nm">${esc(full(p))}<small>${esc(sub(p))}</small></span><button class="btn g" data-a="ed" data-i="${p.id}">Edit</button><button class="${armed===p.id?'btn d':'x'}" data-a="del" data-i="${p.id}">${armed===p.id?'Tap Again To Delete':'Delete'}</button></div>`).join('')||'<p class="mu">No members yet.</p>'}
+function plst(){return famOrder().filter(act).filter(match).map(p=>`<div class="p" style="${fstart.has(p.id)?'margin-top:14px;':''}${p.act=='Inactive'?'opacity:.6':''}"><span class="nm">${esc(full(p))}<small>${esc(sub(p))}</small></span><button class="btn g" data-a="ed" data-i="${p.id}">Edit</button><button class="${armed===p.id?'btn d':'x'}" data-a="del" data-i="${p.id}">${armed===p.id?'Tap Again To Delete':'Delete'}</button></div>`).join('')||'<p class="mu">No members yet.</p>'}
 
 function render(){
- $('#nav').innerHTML=[['roll','Roll'],['people','Members'],['visitors','Visitors'],['history','History'],['data','Data']].map(([k,t])=>`<button data-a="tab" data-i="${k}" class="${tab==k?'on':''}">${t}</button>`).join('');
+ $('#nav').innerHTML=[['roll','Roll'],['people','Members'],['inactive','Inactive'],['visitors','Visitors'],['history','History'],['data','Data']].map(([k,t])=>`<button data-a="tab" data-i="${k}" class="${tab==k?'on':''}">${t}</button>`).join('');
  $('#v').innerHTML=views[tab]()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i;
  if(a=='tab'){tab=i;q='';edit=null;armed=null;msg=''}
@@ -170,9 +173,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a=='cpy'){const t=$('#gs');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select the text and copy it'});return}
  else if(a=='epick'){$('#ve').value=esug[+i]||'';$('#vec').innerHTML='';return}
  else if(a=='vpick'){const x=vsug[+i];if(x){$('#vn').value=x.n;$('#ve').value=x.e||'';$('#vg').value=x.g||'';vsug=[];$('#vs').innerHTML=''}return}
- else if(a=='rf'){if(base===null)pull(true);else if(sig(S)!==sig(base))syncOut();else pull(true);return}
+ else if(a=='sync'){doSync();return}
  else if(a=='exp'){expo();return}
  else if(a=='zm'){zl=Math.max(0,Math.min(5,zl+(+i)));zoomApply();try{localStorage.setItem('rollzoom',zl)}catch(x){}}
+ else if(a=='vsort'){vsort=i;try{localStorage.setItem('rollvsort',i)}catch(x){}document.querySelectorAll('[data-a=vsort]').forEach(x=>x.classList.toggle('on',x.dataset.i==i));$('#vs').innerHTML=vchips($('#vn').value);return}
+ else if(a=='react'){const x=S.people.find(y=>y.id===i);if(x){x.act='Active';x.why='';x.idt='';save()}}
+ else if(a=='ed2'){edit=i;tab='people';scrollTo(0,0)}
  else if(a=='top'){scrollTo({top:0,behavior:'smooth'});return}
  else if(a=='jv'){const e=$('#vsec');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});return}
  else if(a=='ses')ses=i;
@@ -186,7 +192,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a=='delv'){rec().v.splice(+i,1);save()}
  else if(a=='saveP'){const f=$('#pf').value.trim(),l=$('#pl').value.trim();if(!f&&!l)return;
   const sel=$('#pr').value,rt=$('#pt').value,cur=edit&&S.people.find(p=>p.id===edit);
-  const d={first:f,last:l,status:$('#ps').value,act:$('#pa').value,why:$('#pa').value=='Inactive'?$('#pw').value.trim():''};
+  const d={first:f,last:l,status:$('#ps').value,act:$('#pa').value,why:$('#pa').value=='Inactive'?$('#pw').value.trim():'',idt:$('#pa').value=='Inactive'?($('#pd').value||iso(new Date())):''};
   let p=cur;if(p)Object.assign(p,d);else{p={id:'p'+Date.now()+Math.random().toString(36).slice(2,5),...d,rel:''};S.people.push(p)}
   if(sel==='-'){p.rel='';p.lid='';p.rt=''}
   else if(sel){p.lid=sel;p.rt=rt}
@@ -245,10 +251,10 @@ async function imp(f){try{
  render()}
 render();
 const SID='',SV='Google Sheets';
-let ver=0,mcp=null,base=null,busy=false,again=false,err='',at='';
+let ver=0,mcp=null,base=(()=>{try{return JSON.parse(localStorage.getItem('rollbase'))}catch(e){return null}})(),busy=false,err='',at=(()=>{try{return localStorage.getItem('rollat')||''}catch(e){return ''}})();const SYNC_OFF='Saved on this iPad. Add the Google Sheets link on the Data tab to sync.';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stat=(r,id)=>r&&r.p.includes(id)?(r.o&&r.o.includes(id)?'Online':'In person'):'Absent';
-function sig(s){const P=s.people.map(p=>[p.id,p.first,p.last,p.status,p.rt||'',p.lid||'',p.rel||'',p.act||'Active',p.why||'',p.lid2||''].join('|')).sort().join('#');
+function sig(s){const P=s.people.map(p=>[p.id,p.first,p.last,p.status,p.rt||'',p.lid||'',p.rel||'',p.act||'Active',p.why||'',p.lid2||'',p.idt||''].join('|')).sort().join('#');
  const A=Object.keys(s.att).filter(k=>{const r=s.att[k];return r.p.length||(r.v||[]).length}).sort().map(k=>{const r=s.att[k];return k+':'+[...r.p].sort().join(',')+':'+[...(r.o||[])].sort().join(',')+':'+(r.v||[]).map(v=>v.id+'/'+v.n+'/'+(v.o?1:0)+'/'+(v.e||'')+'/'+(v.g||'')).sort().join(',')}).join('#');return P+'##'+A}
 function ensureIds(){Object.values(S.att).forEach(r=>(r.v||[]).forEach(v=>{if(!v.id)v.id='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}))}
 function diff(b,s){const ts=new Date().toISOString(),nm=id=>{const p=s.people.find(x=>x.id===id)||b.people.find(x=>x.id===id);return p?p.first+' '+p.last:''};
@@ -259,10 +265,6 @@ function diff(b,s){const ts=new Date().toISOString(),nm=id=>{const p=s.people.fi
   xv.forEach(v=>{const o=yv.find(w=>w.id===v.id);if(!o||!!o.o!==!!v.o||(o.e||'')!==(v.e||'')||(o.g||'')!==(v.g||''))V.push([ts,d,se,v.id,v.n,v.o?'Online':'In person',v.e||'',v.g||''])});
   yv.forEach(w=>{if(!xv.find(v=>v.id===w.id))V.push([ts,d,se,w.id,w.n,'Removed'])})});
  return{A,V,M:sig({people:s.people,att:{}})!==sig({people:b.people,att:{}})}}
-async function run(e,s){const c=(t,i)=>mcp.callTool(SV,t,{spreadsheetId:SID,...i});
- if(e.M){const rows=s.people.map(p=>[p.id,p.first,p.last,p.status||'',p.rt||'',p.lid||'',p.rel||'',p.act=='Inactive'?'Inactive':'Active',p.why||'',p.lid2||'']);await c('batch_clear_values',{ranges:['Members!A2:J']});if(rows.length)await c('update_values',{range:'Members!A2:J'+(rows.length+1),values:rows})}
- if(e.A.length)await upsert('Attendance',e.A,'Absent');
- if(e.V.length)await upsert('Visitors',e.V,'Removed')}
 async function upsert(sh,ev,gone){const W=sh=='Visitors'?8:6,L=W==8?'H':'F',call=(t,i)=>mcp.callTool(SV,t,{spreadsheetId:SID,...i}),g=(r,i)=>r[i]==null?'':String(r[i]);
  const T=(await rd(sh+'!A2:'+L)).map(r=>Array.from({length:W},(_,i)=>g(r,i))),k=r=>r[1]+'|'+r[2]+'|'+r[3];let dirty=false;
  const last={};T.forEach((r,i)=>{if(r[1]&&r[3])last[k(r)]=i});
@@ -274,34 +276,42 @@ async function upsert(sh,ev,gone){const W=sh=='Visitors'?8:6,L=W==8?'H':'F',call
   else{pos[key]=N.length;N.push(r);add.push(r)}});
  if(dirty){await call('batch_clear_values',{ranges:[sh+'!A2:'+L]});if(N.length)await call('update_values',{range:sh+'!A2:'+L+(N.length+1),values:N})}
  else{for(const i of upd)await call('update_values',{range:sh+'!A'+(i+2)+':'+L+(i+2),values:[N[i]]});if(add.length)await call('append_values',{range:sh+'!A1',values:add})}}
-function tidy(a,v){const bad=(R,gone)=>{const s=new Set();let b=false;R.forEach(r=>{if(!r[1]||!r[3])return;const k=r[1]+'|'+r[2]+'|'+r[3];if(s.has(k)||r[5]===gone)b=true;s.add(k)});return b};
- const ba=bad(a,'Absent'),bv=bad(v,'Removed');if(busy||(!ba&&!bv))return;busy=true;setSy('Tidying the sheet...');
- (async()=>{try{if(ba)await upsert('Attendance',[],'Absent');if(bv)await upsert('Visitors',[],'Removed')}catch(x){err=ecode(x)}busy=false;setSy();if(again){again=false;syncOut()}})()}
 function ecode(x){const c=x&&x.code;return c=='not_granted'?'The access code does not match the sheet script.':c=='bad_response'?'The web app did not answer correctly. In Deploy, set Who has access to Anyone, and use the URL ending in /exec.':c=='script'?'The script reported: '+x.message+' (check the tab names Members, Attendance and Visitors).':'Could not reach the web app. Check the URL ends in /exec and that Who has access is set to Anyone. Changes are kept on this iPad.'}
-function setSy(t){const e=$('#sy');if(!e)return;const b=l=>`<button class='btn g' data-a='rf' style='padding:4px 12px;min-height:32px'>${l}</button>`;
- e.innerHTML=!mcp?'<span>Saved on this iPad only. Add the Google Sheets Link on the Data tab.</span>':t?`<span>${esc(t)}</span>`:err?`<span style='color:var(--bad)'>${esc(err)}</span>${b('Retry')}`:`<span>Synced with the Google sheet${at?' at '+at:''}</span>${b('Refresh')}`}
-function syncOut(){if(!mcp||base===null)return;if(busy){again=true;return}
- ensureIds();const s=clone(S),e=diff(base,s);if(!e.M&&!e.A.length&&!e.V.length)return;
- busy=true;setSy('Saving to the sheet...');
- run(e,s).then(()=>{base=s;err='';at=new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}).catch(x=>{err=ecode(x)}).finally(()=>{busy=false;setSy();if(again){again=false;syncOut()}})}
+const bad=(R,gone)=>{const s=new Set();let b=false;R.forEach(r=>{if(!r[1]||!r[3])return;const k=r[1]+'|'+r[2]+'|'+r[3];if(s.has(k)||r[5]===gone)b=true;s.add(k)});return b};
+function dirty(){return base===null?(S.people.length>0||Object.keys(S.att).length>0):sig(S)!==sig(base)}
+function setSy(){const e=$('#sy');if(!e)return;document.body.classList.toggle('bz',!!busy);
+ const st=busy?'Syncing...':err?err:!mcp?SYNC_OFF:dirty()?'Changes not synced':(at?'Last synced '+at:'Not synced yet');
+ e.innerHTML=`<span class='${err&&!busy?'er':''}'>${esc(st)}</span><button class='syn' data-a='sync' ${busy?'disabled':''}>Sync</button>`}
 async function rd(range){const r=await mcp.callTool(SV,'get_values',{spreadsheetId:SID,range},{cache:{refresh:true}});let d=r&&r.payload;if(typeof d=='string'){try{d=JSON.parse(d)}catch(e){d=null}}if(d&&!d.values&&d.content&&typeof d.content=='object')d=d.content;return d&&Array.isArray(d.values)?d.values:[]}
-async function pull(manual){if(!mcp||busy)return;const v0=ver;
- if(base!==null&&sig(S)!==sig(base)){syncOut();return}
- const ae=document.activeElement;if(!manual&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
- try{const[m,a,v]=await Promise.all([rd('Members!A2:J'),rd('Attendance!A2:F'),rd('Visitors!A2:H')]);
-  const c=(r,i)=>r[i]==null?'':String(r[i]),bt=(x,y)=>c(x,0)<c(y,0)?-1:c(x,0)>c(y,0)?1:0;
-  const rowIds=m.map(r=>c(r,0)),fresh=[];
-  const people=m.map((r,i)=>{if(!rowIds[i]&&!c(r,1)&&!c(r,2))return null;if(!rowIds[i]){rowIds[i]='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh.push(i)}const st=c(r,3).trim(),k=st.toLowerCase()[0];return{id:rowIds[i],first:c(r,1).trim(),last:c(r,2).trim(),status:k=='b'?'Bro':k=='s'?'Sis':k=='y'?'Youth':st,rt:c(r,4),lid:c(r,5),rel:c(r,6),act:/^inact/i.test(c(r,7))?'Inactive':'Active',why:c(r,8),lid2:c(r,9)}}).filter(Boolean);
-  if(fresh.length)await mcp.callTool(SV,'update_values',{spreadsheetId:SID,range:'Members!A2:A'+(m.length+1),values:rowIds.map(x=>[x])});
-  const att={},get=(d,s)=>att[d+'|'+s]||(att[d+'|'+s]={p:[],o:[],v:[]});
-  a.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5);x.p=x.p.filter(y=>y!==id);x.o=x.o.filter(y=>y!==id);if(st=='In person')x.p.push(id);else if(st=='Online'){x.p.push(id);x.o.push(id)}});
-  v.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5),i=x.v.findIndex(w=>w.id===id);if(st=='Removed'){if(i>=0)x.v.splice(i,1)}else if(i>=0)Object.assign(x.v[i],{o:st=='Online',e:c(r,6),g:c(r,7)});else x.v.push({id,n:c(r,4),o:st=='Online',e:c(r,6),g:c(r,7)})});
-  if(ver!==v0||busy)return;
-  const N={people,att};relink(people);
-  if(base===null&&!people.length&&S.people.length){base={people:[],att:{}};setSy();syncOut();return}
-  if(sig(N)!==sig(S)){N.ecc=S.ecc;S=N;try{localStorage.setItem('roll1',JSON.stringify(S))}catch(e){}render()}
-  base=clone(N);err='';at=new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});setSy();tidy(a,v)
- }catch(x){err=ecode(x);setSy()}}
+const prow=p=>[p.id,p.first,p.last,p.status||'',p.rt||'',p.lid||'',p.rel||'',p.act=='Inactive'?'Inactive':'Active',p.why||'',p.lid2||'',p.idt||''];
+const stamp=()=>new Date().toLocaleString('en-AU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit'});
+function buildAtt(a,v){const c=(r,i)=>r[i]==null?'':String(r[i]),bt=(x,y)=>c(x,0)<c(y,0)?-1:c(x,0)>c(y,0)?1:0;
+ const att={},get=(d,s)=>att[d+'|'+s]||(att[d+'|'+s]={p:[],o:[],v:[]});
+ a.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5);x.p=x.p.filter(y=>y!==id);x.o=x.o.filter(y=>y!==id);if(st=='In person')x.p.push(id);else if(st=='Online'){x.p.push(id);x.o.push(id)}});
+ v.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5),i=x.v.findIndex(w=>w.id===id);if(st=='Removed'){if(i>=0)x.v.splice(i,1)}else if(i>=0)Object.assign(x.v[i],{o:st=='Online',e:c(r,6),g:c(r,7)});else x.v.push({id,n:c(r,4),o:st=='Online',e:c(r,6),g:c(r,7)})});
+ return att}
+async function readSheet(){const[m,a,v]=await Promise.all([rd('Members!A2:K'),rd('Attendance!A2:F'),rd('Visitors!A2:H')]);
+ const c=(r,i)=>r[i]==null?'':String(r[i]),rowIds=m.map(r=>c(r,0)),fresh=[];
+ const people=m.map((r,i)=>{if(!rowIds[i]&&!c(r,1)&&!c(r,2))return null;if(!rowIds[i]){rowIds[i]='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh.push(i)}const st=c(r,3).trim(),k=st.toLowerCase()[0];return{id:rowIds[i],first:c(r,1).trim(),last:c(r,2).trim(),status:k=='b'?'Bro':k=='s'?'Sis':k=='y'?'Youth':st,rt:c(r,4),lid:c(r,5),rel:c(r,6),act:/^inact/i.test(c(r,7))?'Inactive':'Active',why:c(r,8),lid2:c(r,9),idt:c(r,10)}}).filter(Boolean);
+ if(fresh.length)await mcp.callTool(SV,'update_values',{spreadsheetId:SID,range:'Members!A2:A'+(m.length+1),values:rowIds.map(x=>[x])});
+ return{people,a,v}}
+function mergeP(b,l,r){const rs=p=>prow(p).join('|'),M=x=>{const o={};x.forEach(p=>o[p.id]=p);return o},B=M(b||[]),L=M(l),R=M(r),out=[];
+ new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)]).forEach(id=>{const bl=B[id],ll=L[id],rr=R[id];let x;
+  if(b===null)x=ll||rr;else{const lc=ll?(!bl||rs(ll)!==rs(bl)):!!bl;x=lc?ll:rr}
+  if(x)out.push(x)});return out}
+async function doSync(){
+ if(!mcp){err=SYNC_OFF;setSy();return}
+ if(busy)return;busy=true;err='';setSy();
+ try{const R=await readSheet();ensureIds();
+  const loc=clone(S),b=base?clone(base):{people:[],att:{}},e=diff(b,loc),merged=mergeP(base?base.people:null,loc.people,R.people);relink(merged);
+  if(sig({people:merged,att:{}})!==sig({people:R.people,att:{}})){await mcp.callTool(SV,'batch_clear_values',{spreadsheetId:SID,ranges:['Members!A2:K']});if(merged.length)await mcp.callTool(SV,'update_values',{spreadsheetId:SID,range:'Members!A2:K'+(merged.length+1),values:merged.map(prow)})}
+  if(e.A.length||bad(R.a,'Absent'))await upsert('Attendance',e.A,'Absent');
+  if(e.V.length||bad(R.v,'Removed'))await upsert('Visitors',e.V,'Removed');
+  const[a2,v2]=await Promise.all([rd('Attendance!A2:F'),rd('Visitors!A2:H')]);
+  S={people:merged,att:buildAtt(a2,v2),ecc:S.ecc};base=clone(S);at=stamp();
+  try{localStorage.setItem('roll1',JSON.stringify(S));localStorage.setItem('rollbase',JSON.stringify(base));localStorage.setItem('rollat',at)}catch(x){}
+ }catch(x){err=ecode(x)}
+ busy=false;setSy();render()}
 const GS="// Sunday Roll: Google Sheets Link. Paste this into Extensions > Apps Script\n// in the Claude_Roll spreadsheet, change ACCESS_CODE, then deploy as a web app.\nvar ACCESS_CODE = 'change-this-code';\n\nfunction doPost(e) {\n  var out;\n  try {\n    var b = JSON.parse(e.postData.contents);\n    if (b.token !== ACCESS_CODE) throw new Error('bad access code');\n    out = { ok: true, values: run(b) };\n  } catch (err) {\n    out = { ok: false, error: String(err) };\n  }\n  return ContentService.createTextOutput(JSON.stringify(out))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet() {\n  return ContentService.createTextOutput('Sunday Roll link is running.');\n}\n\nfunction part(r) {\n  var i = r.indexOf('!');\n  return { s: SpreadsheetApp.getActive().getSheetByName(r.slice(0, i)), a: r.slice(i + 1) };\n}\n\nfunction put(p, values) {\n  var t = p.s.getRange(p.a);\n  var r = p.s.getRange(t.getRow(), t.getColumn(), values.length, values[0].length);\n  r.setNumberFormat('@');\n  r.setValues(values);\n}\n\nfunction run(b) {\n  var lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    var p;\n    if (b.tool === 'get_values') {\n      p = part(b.range);\n      var v = p.s.getRange(p.a).getDisplayValues();\n      while (v.length > 0 && v[v.length - 1].join('') === '') v.pop();\n      return v;\n    }\n    if (b.tool === 'append_values') {\n      p = part(b.range);\n      var n = b.values.length, w = b.values[0].length;\n      var r = p.s.getRange(p.s.getLastRow() + 1, 1, n, w);\n      r.setNumberFormat('@');\n      r.setValues(b.values);\n      return [];\n    }\n    if (b.tool === 'update_values') {\n      put(part(b.range), b.values);\n      return [];\n    }\n    if (b.tool === 'batch_clear_values') {\n      for (var i = 0; i !== b.ranges.length; i++) {\n        p = part(b.ranges[i]);\n        p.s.getRange(p.a).clearContent();\n      }\n      return [];\n    }\n    throw new Error('unknown action');\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
 var CFG={};const cfgv=k=>CFG[k]||'';
 function mkAdapter(cfg){return{callTool:async(sv,tool,a)=>{
@@ -322,7 +332,6 @@ function showRemove(done){const o=document.createElement('div');o.id='lk';o.styl
  $('#lf').onclick=()=>{if($('#lf').dataset.sure){clear();CFG={};o.remove();done();return}$('#lf').dataset.sure=1;$('#lf').textContent='Tap again to confirm';$('#lh').textContent='This removes the saved Google Sheets Link from this device. Enter the Web app URL and access code again on the Data tab. Your records in the sheet are not affected.'};
  o.addEventListener('keydown',ev=>{if(ev.key=='Enter')$('#lg').click()})}
 async function gate(){if(lj('rollpw')||lj('rollcfg2')){await new Promise(res=>showRemove(res));return}CFG=lj('rollcfg')||{}}
-(async()=>{await gate();if(cfgv('url')&&cfgv('token'))mcp=mkAdapter({url:cfgv('url'),token:cfgv('token')});
- setSy(mcp?'Connecting to Google Sheets...':'');if(!mcp)return;
- await pull(true);setInterval(()=>pull(),30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})})();
+setSy();
+(async()=>{await gate();if(cfgv('url')&&cfgv('token'))mcp=mkAdapter({url:cfgv('url'),token:cfgv('token')});setSy();if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script></body></html>
