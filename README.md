@@ -6,7 +6,7 @@ title: Sunday Roll User Manual
 
 **iPad attendance register | User guide**
 
-> This guide describes the supplied `index.html` application. Features have been reviewed in the source code but not tested on an iPad.
+> This guide describes the supplied `index.html` application.
 
 ## Contents
 
