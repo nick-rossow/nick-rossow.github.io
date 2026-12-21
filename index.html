@@ -36,7 +36,7 @@ h2{font-size:19px;margin:20px 0 8px}
 .mu{color:var(--mu)}.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln)}
 .x{border:0;background:none;color:var(--bad);font-weight:600;padding:8px}
-#lst{column-count:4;column-gap:10px}#lst .p{margin:0;border-radius:0;border-width:0 0 1px 0;break-inside:avoid;padding:8px 6px;gap:8px}#lst .tick{width:24px;height:24px;font-size:14px}#lst .nm{font-size:15px;line-height:1.25}#lst .tag{font-size:12px;padding:1px 8px}@media(max-width:700px){#lst{column-count:2}}@media(max-width:480px){#lst{column-count:1}}.p.ol{background:#dbeaf5;border-color:var(--ac)}.p.ol .tick{background:var(--ac);border-color:var(--ac);color:var(--acx)}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .p.ol{background:#173443}}:root[data-theme="dark"] .p.ol{background:#173443}
+#lst{column-count:var(--zc,4);column-width:var(--zw,150px);column-gap:10px}#lst .p{margin:0;border-radius:0;border-width:0 0 1px 0;break-inside:avoid;padding:calc(var(--zf,15px)*.55) 6px;gap:calc(var(--zf,15px)*.55)}#lst .tick{width:calc(var(--zf,15px)*1.6);height:calc(var(--zf,15px)*1.6);font-size:var(--zf,15px)}#lst .nm{font-size:var(--zf,15px);line-height:1.25}#lst .tag{font-size:calc(var(--zf,15px)*.8);padding:1px 8px}.seg button:disabled{opacity:.4}.p.ol{background:#dbeaf5;border-color:var(--ac)}.p.ol .tick{background:var(--ac);border-color:var(--ac);color:var(--acx)}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .p.ol{background:#173443}}:root[data-theme="dark"] .p.ol{background:#173443}
 .tl{width:100%;border-collapse:collapse;font-size:15px}.tl td,.tl th{border:1px solid var(--ln);padding:8px 10px;text-align:center}.tl td:first-child,.tl th:first-child{text-align:left}.tl th{color:var(--mu);font-weight:600;font-size:14px}.tl tr.hd th{background:var(--bg)}.tl th.ti{font-size:19px;color:var(--tx);border:0;text-align:left;padding:2px 10px 8px}.tl td.sm{font-weight:700;color:var(--ac);vertical-align:middle;background:var(--bg)}.tg{display:grid;gap:16px}
 select:required:invalid{color:var(--mu)}select option{color:var(--tx)}input::placeholder,textarea::placeholder{color:var(--mu)}#lst .fg{break-inside:avoid}
 </style></head><body><div class="w">
@@ -48,7 +48,7 @@ let S={people:[],att:{}};
 try{const r=localStorage.getItem('roll1');if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem('roll1',JSON.stringify(S))}catch(e){};ver++;syncOut()};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let ty='',grp=true,tab='roll',date=iso(new Date()),ses='AM',q='',hd=iso(new Date()),pid='',edit=null,armed=null,msg='';
+let zl=(()=>{try{const v=parseInt(localStorage.getItem('rollzoom'));return v>=0&&v<=5?v:2}catch(e){return 2}})(),ty='',grp=true,tab='roll',date=iso(new Date()),ses='AM',q='',hd=iso(new Date()),pid='',edit=null,armed=null,msg='';
 const key=()=>date+'|'+ses;
 const rec=()=>S.att[key()]||(S.att[key()]={p:[],v:[]});
 const nice=d=>{const x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
@@ -90,7 +90,7 @@ function lst0(){const r=S.att[key()]||{p:[]};
 
 const views={
 roll(){const r=S.att[key()]||{p:[],v:[]};
- return `<div class="row"><input type="date" id="dt" value="${date}"><div class="seg"><button data-a="ses" data-i="AM" class="${ses=='AM'?'on':''}">Morning</button><button data-a="ses" data-i="PM" class="${ses=='PM'?'on':''}">Afternoon</button></div><button class="btn g" data-a="jv" style="margin-left:auto">Jump To Visitors</button></div>
+ return `<div class="row"><input type="date" id="dt" value="${date}"><div class="seg"><button data-a="ses" data-i="AM" class="${ses=='AM'?'on':''}">Morning</button><button data-a="ses" data-i="PM" class="${ses=='PM'?'on':''}">Afternoon</button></div><div class="seg"><button data-a="zm" data-i="-1" ${zl==0?'disabled':''}>Zoom −</button><button data-a="zm" data-i="1" ${zl==5?'disabled':''}>Zoom +</button></div><button class="btn g" data-a="jv" style="margin-left:auto">Jump To Visitors</button></div>
  <div class="stats"><div class="stat"><b>${r.p.length}/${S.people.filter(act).length}</b><span>Members Present (${r.p.length-(r.o||[]).length} In Person, ${(r.o||[]).length} Online)</span></div><div class="stat"><b>${r.v.length}</b><span>Visitors Today (${r.v.filter(v=>!v.o).length} In Person, ${r.v.filter(v=>v.o).length} Online)</span></div><div class="stat"><b>${allV()}</b><span>Visitors, Running Total</span></div></div>
  <div class="row"><div class="seg"><button data-a="grp" data-i="0" class="${!grp?'on':''}">Z–A List</button><button data-a="grp" data-i="1" class="${grp?'on':''}">Families</button></div><input id="q" type="text" placeholder="Search Name" value="${esc(q)}"></div><p class="mu" style="margin:0 0 8px">Tap once for in person, again for online, a third time to clear.</p><div id="lst">${lst()}</div>
  <div class="row" style="justify-content:space-between;margin:20px 0 8px"><h2 id="vsec" style="margin:0">Visitors</h2><button class="btn g" data-a="top">Back To Top</button></div><div class="row"><input id="vn" type="text" placeholder="Visitor Name"><input id="ve" type="text" placeholder="Home Ecclessia" autocomplete="off"><select id="vg" required style="min-width:150px"><option value="">Bro / Sis / Youth</option><option>Bro</option><option>Sis</option><option>Youth</option></select><select id="vm"><option>In Person</option><option>Online</option></select><button class="btn" data-a="addv">Add Visitor</button></div><div id="vec" class="row" style="margin:-4px 0 6px"></div><div id="vs" class="row" style="margin:-4px 0 10px">${vchips('')}</div>
@@ -132,6 +132,9 @@ const vcount=g=>Object.values(S.att).reduce((n,r)=>n+(r.v||[]).filter(v=>v.g==g)
 const vlabel=v=>v.n+(v.g||v.e?' ('+[v.g,v.e].filter(Boolean).join(', ')+')':'')+(v.o?' (online)':'');
 function hc(pr,vs){const m=k=>pr.filter(x=>x.status==k).length,v=k=>vs.filter(x=>x.g==k).length;
  return `<p><b>Total ${pr.length+vs.length}</b>: Bro ${m('Bro')+v('Bro')}, Sis ${m('Sis')+v('Sis')}, Youth ${m('Youth')}<br><span class="mu">Members ${pr.length}: Bro ${m('Bro')}, Sis ${m('Sis')}, Youth ${m('Youth')}. Visitors ${vs.length}: Bro ${v('Bro')}, Sis ${v('Sis')}</span></p>`}
+const ZM=[[6,'120px','12px'],[5,'135px','13.5px'],[4,'150px','15px'],[3,'200px','17px'],[2,'280px','19px'],[1,'360px','22px']];
+function zoomApply(){const z=ZM[zl],s=document.documentElement.style;s.setProperty('--zc',z[0]);s.setProperty('--zw',z[1]);s.setProperty('--zf',z[2])}
+zoomApply();
 function tally(){const cy=String(new Date().getFullYear()),yrs=new Set([cy]);Object.keys(S.att).forEach(k=>{if(/^\d{4}/.test(k))yrs.add(k.slice(0,4))});
  const Y=[...yrs].sort(),yr=Y.includes(ty)?ty:cy,M=['January','February','March','April','May','June','July','August','September','October','November','December'];
  const calc=ses=>{const t=Array.from({length:12},()=>[0,0,0,0,0]);
@@ -149,7 +152,7 @@ document.addEventListener('focusin',e=>{if(e.target.id=='ve')$('#vec').innerHTML
 document.addEventListener('focusout',e=>{if(e.target.id=='ve')setTimeout(()=>{const c=$('#vec');if(c)c.innerHTML=''},250)});
 let vsug=[];
 function vchips(t){const cur=new Set(((S.att[key()]||{}).v||[]).map(v=>String(v.n).trim().toLowerCase())),s=t.trim().toLowerCase();
- vsug=vmap().filter(x=>!cur.has(x.n.toLowerCase())&&(!s||x.n.toLowerCase().includes(s))).sort((a,b)=>([...b.ds].sort().pop()||'').localeCompare([...a.ds].sort().pop()||'')).slice(0,8);
+ vsug=vmap().filter(x=>!cur.has(x.n.toLowerCase())&&(!s||x.n.toLowerCase().includes(s))).sort((a,b)=>{const sr=x=>{const w=String(x.n).trim().split(/\s+/);return w[w.length-1].toLowerCase()};return sr(a).localeCompare(sr(b))||a.n.toLowerCase().localeCompare(b.n.toLowerCase())}).slice(0,40);
  return (vsug.length?'<span class="mu" style="font-size:14px">Previous Visitors:</span>':'')+vsug.map((x,i)=>`<button class='btn g' data-a='vpick' data-i='${i}' style='padding:6px 14px;min-height:36px'>${esc(x.n)}</button>`).join('')}
 function vmap(){const m={};Object.entries(S.att).forEach(([k,r])=>(r.v||[]).forEach(v=>{const n=String(v.n).trim(),id=n.toLowerCase();const z=m[id]=m[id]||{n,ds:[]};z.ds.push(v.o?k+'|O':k);if(v.e)z.e=v.e;if(v.g)z.g=v.g}));return Object.values(m).sort((a,b)=>a.n.localeCompare(b.n))}
 function vlst(){const L=vmap().filter(x=>!q||x.n.toLowerCase().includes(q.toLowerCase()));
@@ -169,6 +172,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a=='vpick'){const x=vsug[+i];if(x){$('#vn').value=x.n;$('#ve').value=x.e||'';$('#vg').value=x.g||'';vsug=[];$('#vs').innerHTML=''}return}
  else if(a=='rf'){if(base===null)pull(true);else if(sig(S)!==sig(base))syncOut();else pull(true);return}
  else if(a=='exp'){expo();return}
+ else if(a=='zm'){zl=Math.max(0,Math.min(5,zl+(+i)));zoomApply();try{localStorage.setItem('rollzoom',zl)}catch(x){}}
  else if(a=='top'){scrollTo({top:0,behavior:'smooth'});return}
  else if(a=='jv'){const e=$('#vsec');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});return}
  else if(a=='ses')ses=i;
