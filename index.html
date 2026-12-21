@@ -36,8 +36,9 @@ h2{font-size:19px;margin:20px 0 8px}
 .mu{color:var(--mu)}.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln)}
 .x{border:0;background:none;color:var(--bad);font-weight:600;padding:8px}
-#lst{column-count:3;column-gap:12px}#lst .p{margin:0;border-radius:0;border-width:0 0 1px 0;break-inside:avoid;padding:10px 8px}@media(max-width:600px){#lst{column-count:1}}.p.ol{background:#dbeaf5;border-color:var(--ac)}.p.ol .tick{background:var(--ac);border-color:var(--ac);color:var(--acx)}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .p.ol{background:#173443}}:root[data-theme="dark"] .p.ol{background:#173443}
+#lst{column-count:4;column-gap:10px}#lst .p{margin:0;border-radius:0;border-width:0 0 1px 0;break-inside:avoid;padding:8px 6px;gap:8px}#lst .tick{width:24px;height:24px;font-size:14px}#lst .nm{font-size:15px;line-height:1.25}#lst .tag{font-size:12px;padding:1px 8px}@media(max-width:700px){#lst{column-count:2}}@media(max-width:480px){#lst{column-count:1}}.p.ol{background:#dbeaf5;border-color:var(--ac)}.p.ol .tick{background:var(--ac);border-color:var(--ac);color:var(--acx)}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .p.ol{background:#173443}}:root[data-theme="dark"] .p.ol{background:#173443}
 .tl{width:100%;border-collapse:collapse;font-size:15px}.tl td,.tl th{border:1px solid var(--ln);padding:8px 10px;text-align:center}.tl td:first-child,.tl th:first-child{text-align:left}.tl th{color:var(--mu);font-weight:600;font-size:14px}.tl tr.hd th{background:var(--bg)}.tl th.ti{font-size:19px;color:var(--tx);border:0;text-align:left;padding:2px 10px 8px}.tl td.sm{font-weight:700;color:var(--ac);vertical-align:middle;background:var(--bg)}.tg{display:grid;gap:16px}
+select:required:invalid{color:var(--mu)}select option{color:var(--tx)}input::placeholder,textarea::placeholder{color:var(--mu)}#lst .fg{break-inside:avoid}
 </style></head><body><div class="w">
 <div id="sy" class="mu" style="font-size:14px;margin:0 2px 8px;display:flex;gap:10px;align-items:center;min-height:34px"></div><nav id="nav"></nav><div id="v"></div></div>
 <script>
@@ -54,6 +55,7 @@ const nice=d=>{const x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateS
 const sorted=()=>[...S.people].sort((a,b)=>(a.last+a.first).localeCompare(b.last+b.first));
 const full=p=>p.first+' '+p.last;
 const act=p=>p.act!='Inactive';
+const isCh=p=>p.rt=='Child of'||(!p.rt&&/child|son|daughter/i.test(p.rel||''));
 const zsort=()=>[...S.people].sort((a,b)=>b.last.localeCompare(a.last)||a.first.localeCompare(b.first));
 const match=p=>!q||(full(p)+' '+(p.rel||'')).toLowerCase().includes(q.toLowerCase());
 const allV=()=>Object.values(S.att).reduce((n,r)=>n+(r.v||[]).length,0);
@@ -66,32 +68,36 @@ async function expo(){const em=$('#em'),qq=s=>'"'+String(s==null?'':s).replace(/
 function resolve(p){if(!p.rel||p.lid)return;const n=s=>' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ',t=n(p.rel);
  const o=S.people.find(o=>o.id!==p.id&&o.first&&o.last&&t.includes(n(o.first+' '+o.last)));
  if(o){p.lid=o.id;p.rt=/child|son|daughter|kid/i.test(p.rel)?'Child of':'Married to'}}
+function relink(P){P=P||S.people;const by=id=>P.find(y=>y.id===id);
+ P.forEach(c=>{if(c.rt=='Child of'&&c.lid){const par=by(c.lid);let sp=null;
+  if(par){sp=P.find(y=>y.id!==c.id&&y.rt=='Married to'&&y.lid===par.id)||(par.rt=='Married to'?by(par.lid):null)||null;if(sp&&sp.id===c.id)sp=null}
+  c.lid2=sp?sp.id:'';if(par)c.rel='Child of '+full(par)+(sp?' & '+full(sp):'')}else c.lid2=''})}
 function fams(){const P=zsort(),par={};P.forEach(p=>par[p.id]=p.id);
  const f=x=>par[x]===x?x:(par[x]=f(par[x]));
  const norm=s=>' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
- P.forEach(p=>{if(p.lid&&par[p.lid]!==undefined)par[f(p.lid)]=f(p.id);if(!p.rel)return;const r=norm(p.rel);P.forEach(o=>{if(o.id===p.id||!o.first)return;
+ P.forEach(p=>{if(p.lid&&par[p.lid]!==undefined)par[f(p.lid)]=f(p.id);if(p.lid2&&par[p.lid2]!==undefined)par[f(p.lid2)]=f(p.id);if(!p.rel)return;const r=norm(p.rel);P.forEach(o=>{if(o.id===p.id||!o.first)return;
   if((o.last&&r.includes(norm(o.first+' '+o.last)))||(o.last.toLowerCase()===p.last.toLowerCase()&&r.includes(norm(o.first))))par[f(o.id)]=f(p.id)})});
  const g={};P.forEach(p=>(g[f(p.id)]=g[f(p.id)]||[]).push(p));return Object.values(g)}
 function lst(){if(!grp)return lst0();const r=S.att[key()]||{p:[]};
- const row=p=>`<button class="p ${r.p.includes(p.id)?(r.o&&r.o.includes(p.id)?'on ol':'on'):''}" data-a="tog" data-i="${p.id}"><span class="tick">${r.p.includes(p.id)?'✓':''}</span><span class="nm">${esc(full(p))}<small>${esc(p.rel||'')}</small></span>${r.o&&r.o.includes(p.id)?'<span class="tag" style="background:var(--ac);color:var(--acx)">Online</span>':''}<span class="tag">${esc(p.status||'—')}</span></button>`;
- const G=fams().map(g=>g.filter(act)).filter(g=>g.length),multi=G.filter(g=>g.length>1),one=G.filter(g=>g.length==1).map(g=>g[0]);
+ const row=p=>`<button class="p ${r.p.includes(p.id)?(r.o&&r.o.includes(p.id)?'on ol':'on'):''}" data-a="tog" data-i="${p.id}"><span class="tick">${r.p.includes(p.id)?'✓':''}</span><span class="nm">${esc(full(p))}</span>${r.o&&r.o.includes(p.id)?'<span class="tag" style="background:var(--ac);color:var(--acx)">Online</span>':''}<span class="tag">${esc(p.status||'—')}</span></button>`;
+ const G=fams().map(g=>g.filter(act)).filter(g=>g.length).map(g=>[...g].sort((a,b)=>isCh(a)-isCh(b)));
  const blk=(t,m,btn)=>{const s=m.filter(match);if(!s.length)return'';const n=m.filter(p=>r.p.includes(p.id)).length;
   return `<div class="fg">${s.map(row).join('')}</div>`};
- return multi.map(g=>blk([...new Set(g.map(p=>p.last))].join(' & ')+' family',g,1)).join('')+blk('Not linked to a family',one,0)||'<p class="mu">No members yet. Add them under Members or import a file under Data.</p>'}
+ return G.map(g=>blk('',g,0)).join('')||'<p class="mu">No members yet. Add them under Members or import a file under Data.</p>'}
 function lst0(){const r=S.att[key()]||{p:[]};
- const l=zsort().filter(act).filter(match).map(p=>`<button class="p ${r.p.includes(p.id)?(r.o&&r.o.includes(p.id)?'on ol':'on'):''}" data-a="tog" data-i="${p.id}"><span class="tick">${r.p.includes(p.id)?'✓':''}</span><span class="nm">${esc(full(p))}<small>${esc(p.rel||'')}</small></span>${r.o&&r.o.includes(p.id)?'<span class="tag" style="background:var(--ac);color:var(--acx)">Online</span>':''}<span class="tag">${esc(p.status||'—')}</span></button>`).join('');
+ const l=zsort().filter(act).filter(match).map(p=>`<button class="p ${r.p.includes(p.id)?(r.o&&r.o.includes(p.id)?'on ol':'on'):''}" data-a="tog" data-i="${p.id}"><span class="tick">${r.p.includes(p.id)?'✓':''}</span><span class="nm">${esc(full(p))}</span>${r.o&&r.o.includes(p.id)?'<span class="tag" style="background:var(--ac);color:var(--acx)">Online</span>':''}<span class="tag">${esc(p.status||'—')}</span></button>`).join('');
  return l||'<p class="mu">No members yet. Add them under Members or import a file under Data.</p>'}
 
 const views={
 roll(){const r=S.att[key()]||{p:[],v:[]};
- return `<div class="row"><input type="date" id="dt" value="${date}"><div class="seg"><button data-a="ses" data-i="AM" class="${ses=='AM'?'on':''}">Morning</button><button data-a="ses" data-i="PM" class="${ses=='PM'?'on':''}">Afternoon</button></div></div>
+ return `<div class="row"><input type="date" id="dt" value="${date}"><div class="seg"><button data-a="ses" data-i="AM" class="${ses=='AM'?'on':''}">Morning</button><button data-a="ses" data-i="PM" class="${ses=='PM'?'on':''}">Afternoon</button></div><button class="btn g" data-a="jv" style="margin-left:auto">Jump To Visitors</button></div>
  <div class="stats"><div class="stat"><b>${r.p.length}/${S.people.filter(act).length}</b><span>Members Present (${r.p.length-(r.o||[]).length} In Person, ${(r.o||[]).length} Online)</span></div><div class="stat"><b>${r.v.length}</b><span>Visitors Today (${r.v.filter(v=>!v.o).length} In Person, ${r.v.filter(v=>v.o).length} Online)</span></div><div class="stat"><b>${allV()}</b><span>Visitors, Running Total</span></div></div>
  <div class="row"><div class="seg"><button data-a="grp" data-i="0" class="${!grp?'on':''}">Z–A List</button><button data-a="grp" data-i="1" class="${grp?'on':''}">Families</button></div><input id="q" type="text" placeholder="Search Name" value="${esc(q)}"></div><p class="mu" style="margin:0 0 8px">Tap once for in person, again for online, a third time to clear.</p><div id="lst">${lst()}</div>
- <h2>Visitors</h2><div class="row"><input id="vn" type="text" placeholder="Visitor Name"><select id="ve" style="min-width:150px"><option value="">Home Ecclessia</option>${eccList().map(e=>`<option>${esc(e)}</option>`).join('')}<option value="__new">Add New...</option></select><input id="ven" type="text" placeholder="New Home Ecclessia" style="display:none"><select id="vg" style="min-width:96px"><option value=""></option><option>Bro</option><option>Sis</option><option>Youth</option></select><select id="vm"><option>In Person</option><option>Online</option></select><button class="btn" data-a="addv">Add Visitor</button></div><div id="vs" class="row" style="margin:-4px 0 10px">${vchips('')}</div>
+ <div class="row" style="justify-content:space-between;margin:20px 0 8px"><h2 id="vsec" style="margin:0">Visitors</h2><button class="btn g" data-a="top">Back To Top</button></div><div class="row"><input id="vn" type="text" placeholder="Visitor Name"><input id="ve" type="text" placeholder="Home Ecclessia" autocomplete="off"><select id="vg" required style="min-width:150px"><option value="">Bro / Sis / Youth</option><option>Bro</option><option>Sis</option><option>Youth</option></select><select id="vm"><option>In Person</option><option>Online</option></select><button class="btn" data-a="addv">Add Visitor</button></div><div id="vec" class="row" style="margin:-4px 0 6px"></div><div id="vs" class="row" style="margin:-4px 0 10px">${vchips('')}</div>
  ${r.v.map((v,i)=>`<div class="card row" style="margin-bottom:6px"><span class="nm" style="flex:1">${esc(v.n)}<small>${esc([v.g,v.e].filter(Boolean).join(' · '))}</small></span><button class="btn g" data-a="vm" data-i="${i}">${v.o?'Online':'In Person'}</button><button class="x" data-a="delv" data-i="${i}">Remove</button></div>`).join('')}`},
-people(){const e=S.people.find(p=>p.id===edit)||{first:'',last:'',status:'Bro',rel:''};
- return `<div class="row"><button class="btn g" data-a="exp">Export Members To CSV</button><span id="em" class="mu"></span></div><div class="card"><b>Import From CSV Or Excel</b><p class="mu" style="margin:4px 0 8px">Columns: First name, Last name, Status (Bro, Sis, Youth), Married to / child of. Members already listed are skipped.</p><input type="file" id="fl" accept=".csv,.xlsx,.xls"><p style="margin:8px 0 0">${esc(msg)}</p></div><div class="card"><div class="row"><input id="pf" type="text" placeholder="First Name" value="${esc(e.first)}"><input id="pl" type="text" placeholder="Last Name" value="${esc(e.last)}"></div>
- <div class="row"><select id="ps">${['Bro','Sis','Youth'].map(s=>`<option ${e.status==s?'selected':''}>${s}</option>`).join('')}</select><select id="pt">${['Married to','Child of'].map(s=>`<option value="${s}" ${e.rt==s?'selected':''}>${s.replace(/\b[a-z]/g,c=>c.toUpperCase())}</option>`).join('')}</select><select id="pr"><option value="">${e.rel&&!e.lid?'Keep: '+esc(e.rel):'No Link'}</option>${e.rel&&!e.lid?'<option value="-">Remove Link</option>':''}${sorted().filter(o=>o.id!==e.id).map(o=>`<option value="${o.id}" ${o.id===e.lid?'selected':''}>${esc(full(o))}</option>`).join('')}</select></div>
+people(){const e=S.people.find(p=>p.id===edit)||{first:'',last:'',status:'',rel:''};
+ return `<div class="row"><button class="btn g" data-a="exp">Export Members To CSV</button><span id="em" class="mu"></span></div><div class="card"><b>Import From CSV Or Excel</b><p class="mu" style="margin:4px 0 8px">Columns: First name, Last name, Status (Bro, Sis, Youth), Married to / child of. Members already listed are skipped.</p><input type="file" id="fl" accept=".csv,.xlsx,.xls"><p style="margin:8px 0 0">${esc(msg)}</p></div><div class="card"><b>${edit?'Edit Member':'New Member'}</b><p class="mu" style="margin:4px 0 8px">${edit?'':'Add all members over the age of X'}</p><div class="row"><input id="pf" type="text" placeholder="First Name" value="${esc(e.first)}"><input id="pl" type="text" placeholder="Last Name" value="${esc(e.last)}"></div>
+ <div class="row"><select id="ps" required><option value="">Status</option>${['Bro','Sis','Youth'].map(s=>`<option ${e.status==s?'selected':''}>${s}</option>`).join('')}</select><select id="pt">${['Married to','Child of'].map(s=>`<option value="${s}" ${e.rt==s?'selected':''}>${s.replace(/\b[a-z]/g,c=>c.toUpperCase())}</option>`).join('')}</select><select id="pr" required><option value="">${e.rel&&!e.lid?'Keep: '+esc(e.rel):'Linked Member'}</option>${e.rel&&!e.lid?'<option value="-">Remove Link</option>':''}${sorted().filter(o=>o.id!==e.id).map(o=>`<option value="${o.id}" ${o.id===e.lid?'selected':''}>${esc(full(o))}</option>`).join('')}</select></div>
  <div class="row"><select id="pa"><option>Active</option><option ${e.act=='Inactive'?'selected':''}>Inactive</option></select><input id="pw" type="text" placeholder="Reason If Inactive" value="${esc(e.why||'')}"></div>
  <button class="btn" data-a="saveP">${edit?'Save Changes':'Add Member'}</button> ${edit?'<button class="btn g" data-a="cancel">Cancel</button>':''}</div>
  <div class="row"><input id="q" type="text" placeholder="Search Name" value="${esc(q)}"></div><div id="plst">${plst()}</div>`},
@@ -101,11 +107,11 @@ history(){const p=S.people.find(x=>x.id===pid);
  const day=['AM','PM'].map(s=>{const r=S.att[hd+'|'+s];const nm=s=='AM'?'Morning':'Afternoon';
   if(!r)return `<div class="card"><b>${nm}:</b><p class="mu">No roll recorded.</p></div>`;
   const pr=sorted().filter(x=>r.p.includes(x.id)),vs=r.v||[],md=x=>r.o&&r.o.includes(x.id)?'online':'in person',cm=k=>pr.filter(x=>x.status==k).length,cv=k=>vs.filter(x=>x.g==k).length;
-  return `<div class="card"><b>${nm}:</b><br><b>Total Attendance:</b> ${pr.length+vs.length}<br><b>Members:</b> ${pr.length} - Bro ${cm('Bro')}, Sis ${cm('Sis')}, Youth ${cm('Youth')}.<br><b>Visitors:</b> ${vs.length} - Bro ${cv('Bro')}, Sis ${cv('Sis')}, Youth ${cv('Youth')}, Unspecified ${vs.filter(v=>!['Bro','Sis','Youth'].includes(v.g)).length}<br><b>Member List:</b> ${esc(pr.map(x=>full(x)+' ('+md(x)+')').join(', ')||'none')}<br><b>Visitor List:</b> ${esc(vs.map(v=>v.n+' ('+(v.o?'online':'in person')+')').join(', ')||'none')}</div>`}).join('');
+  return `<div class="card"><b>${nm}:</b><br><b>Total Attendance:</b> ${pr.length+vs.length}<br><b>Members:</b> ${pr.length} - Bro ${cm('Bro')}, Sis ${cm('Sis')}, Youth ${cm('Youth')}, Unknown ${pr.filter(x=>!['Bro','Sis','Youth'].includes(x.status)).length}.<br><b>Visitors:</b> ${vs.length} - Bro ${cv('Bro')}, Sis ${cv('Sis')}, Youth ${cv('Youth')}, Unknown ${vs.filter(v=>!['Bro','Sis','Youth'].includes(v.g)).length}<br><b>Member List:</b> ${esc(pr.map(x=>full(x)+' ('+md(x)+')').join(', ')||'none')}<br><b>Visitor List:</b> ${esc(vs.map(v=>v.n+' ('+(v.o?'online':'in person')+')').join(', ')||'none')}</div>`}).join('');
  const vv=pid.startsWith('v:')?vmap().find(x=>x.n.toLowerCase()==pid.slice(2)):null;
  const dates=p?sess.filter(([k,r])=>r.p.includes(p.id)).map(([k])=>k).sort().reverse():[];
  return `<h2 style="margin-top:0">Look Up A Date</h2><div class="row"><input type="date" id="hd" value="${hd}"></div><p class="mu">${nice(hd)}</p>${day}
- <h2>Look Up A Member Or Visitor</h2><div class="row"><select id="hp"><option value="">Choose A Member Or Visitor</option><optgroup label="Members">${sorted().map(x=>`<option value="${x.id}" ${x.id===pid?'selected':''}>${esc(full(x))}</option>`).join('')}</optgroup><optgroup label="Visitors">${vmap().map(x=>`<option value="v:${esc(x.n.toLowerCase())}" ${'v:'+x.n.toLowerCase()===pid?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup></select></div>
+ <h2>Look Up A Member Or Visitor</h2><div class="row"><select id="hp" required><option value="">Choose A Member Or Visitor</option><optgroup label="Members">${sorted().map(x=>`<option value="${x.id}" ${x.id===pid?'selected':''}>${esc(full(x))}</option>`).join('')}</optgroup><optgroup label="Visitors">${vmap().map(x=>`<option value="v:${esc(x.n.toLowerCase())}" ${'v:'+x.n.toLowerCase()===pid?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup></select></div>
  ${p?`<div class="card"><b>${esc(full(p))}</b>: present at ${dates.length} of ${sess.length} sessions<br><span class="mu">${dates.map(k=>{const[d,s]=k.split('|');return d+(s=='AM'?' morning':' afternoon')+((S.att[k].o||[]).includes(p.id)?' (online)':'')}).join('; ')||'No attendance recorded.'} </span></div>`:''}
  ${vv?`<div class="card"><b>${esc(vv.n)}</b> (visitor): ${vv.ds.length} visit${vv.ds.length==1?'':'s'}<br><span class="mu">${esc([...vv.ds].sort().reverse().map(k=>{const[d,s,o]=k.split('|');return d+(s=='AM'?' morning':' afternoon')+(o?' (online)':'')}).join('; '))}</span></div>`:''}
  ${tally()}
@@ -114,7 +120,7 @@ data(){return `<h2 style="margin-top:0">Import Members</h2><p class="mu">CSV or 
  <input type="file" id="fl" accept=".csv,.xlsx,.xls"><p>${esc(msg)}</p>
  <h2>Google Sheets Link</h2><p class="mu">Optional. Syncs members, attendance and visitors with a Google spreadsheet.</p>
  <div class="row"><input id="cu" type="text" placeholder="Web App URL" value="${esc(cfgv('url'))}"></div>
- <div class="row"><input id="ck" type="text" placeholder="Access Code" value="${esc(cfgv('token'))}"><button class="btn" data-a="cfg">Save And Connect</button></div>
+ <div class="row"><input id="ck" type="password" autocomplete="off" placeholder="Access Code" style="flex:1;min-width:140px" value="${esc(cfgv('token'))}"><button class="btn" data-a="cfg">Save And Connect</button></div>
  <details class="card"><summary><b>Setup Steps And Script</b></summary>
  <ol><li>Open your Google spreadsheet. Add three tabs named Members, Attendance and Visitors, with the header rows shown in the setup notes.</li><li>Choose Extensions, then Apps Script. Delete any code and paste the script below.</li><li>Change the access code on the first line to your own, then save.</li><li>Choose Deploy, New deployment, type Web app. Set Execute as: Me and Who has access: Anyone. Deploy and allow access.</li><li>Copy the Web app URL, paste it above with the same access code, and tap Save And Connect.</li></ol>
  <textarea id="gs" readonly rows="10" style="width:100%;font:13px monospace">${esc(GS)}</textarea><div class="row" style="margin-top:8px"><button class="btn g" data-a="cpy">Copy Script</button></div></details>
@@ -136,6 +142,11 @@ function tally(){const cy=String(new Date().getFullYear()),yrs=new Set([cy]);Obj
   return `<div class='card' style='overflow-x:auto;margin:0'><table class='tl'><tr><th colspan='8' class='ti'>${title}</th></tr><tr class='hd'><th></th><th colspan='5' style='text-align:center'>Monthly</th><th>1/4 ly</th><th>Yearly</th></tr><tr class='hd'><th>${yr}</th><th>Bro</th><th>Sis</th><th>Youth</th><th>Visitors</th><th>Audio</th><th></th><th></th></tr>`+M.map((n,i)=>`<tr><td>${n}</td>${t[i].map(x=>`<td>${x}</td>`).join('')}${i%3==0?`<td rowspan='3' class='sm'>${q[i/3]}</td>`:''}${i==0?`<td rowspan='12' class='sm'>${yt}</td>`:''}</tr>`).join('')+'</table></div>'};
  return `<h2>Running Tally</h2><div class='row'><select id='ty'>${Y.map(y=>`<option ${y==yr?'selected':''}>${y}</option>`).join('')}</select></div><div class='tg'>${tbl('Morning Tally',calc('AM'))}${tbl('Afternoon Tally',calc('PM'))}</div><p class='mu' style='font-size:14px'>Monthly figures add up every session in that month. Audio counts members and visitors who attended online. The other columns count people who attended in person.</p>`}
 function eccList(){const m={};[...(S.ecc||[]),...Object.values(S.att).flatMap(r=>(r.v||[]).map(v=>v.e))].forEach(e=>{e=String(e||'').trim();if(e&&!m[e.toLowerCase()])m[e.toLowerCase()]=e});return Object.values(m).sort((a,b)=>a.localeCompare(b))}
+function eccChips(t){const s=t.trim().toLowerCase(),A=eccList(),L=A.filter(e=>!s||e.toLowerCase().includes(s));esug=L;
+ return (L.length?`<span class='mu' style='font-size:14px'>Home Ecclessia:</span>`+L.map((e,i)=>`<button class='btn g' data-a='epick' data-i='${i}' style='padding:6px 14px;min-height:36px'>${esc(e)}</button>`).join(''):'')+(s&&!A.some(e=>e.toLowerCase()==s)?`<span class='mu' style='font-size:14px'>New Home Ecclessia: ${esc(t.trim())} will be added</span>`:'')}
+let esug=[];
+document.addEventListener('focusin',e=>{if(e.target.id=='ve')$('#vec').innerHTML=eccChips(e.target.value)});
+document.addEventListener('focusout',e=>{if(e.target.id=='ve')setTimeout(()=>{const c=$('#vec');if(c)c.innerHTML=''},250)});
 let vsug=[];
 function vchips(t){const cur=new Set(((S.att[key()]||{}).v||[]).map(v=>String(v.n).trim().toLowerCase())),s=t.trim().toLowerCase();
  vsug=vmap().filter(x=>!cur.has(x.n.toLowerCase())&&(!s||x.n.toLowerCase().includes(s))).sort((a,b)=>([...b.ds].sort().pop()||'').localeCompare([...a.ds].sort().pop()||'')).slice(0,8);
@@ -144,9 +155,7 @@ function vmap(){const m={};Object.entries(S.att).forEach(([k,r])=>(r.v||[]).forE
 function vlst(){const L=vmap().filter(x=>!q||x.n.toLowerCase().includes(q.toLowerCase()));
  return L.map(x=>`<div class="p"><span class="nm">${esc(x.n)}<small>${esc([x.g,x.e].filter(Boolean).join(' · '))}</small><small>${esc(x.ds.sort().reverse().map(k=>{const[d,s,o]=k.split('|');return d+(s=='AM'?' morning':' afternoon')+(o?' (online)':'')}).join('; '))}</small></span><span class="tag">${x.ds.length} visit${x.ds.length==1?'':'s'}</span></div>`).join('')||'<p class="mu">No visitors recorded yet. Add them on the Roll tab.</p>'}
 let fstart=new Set();
-function famOrder(){const G=fams(),ch=p=>p.rt=='Child of'||(!p.rt&&/child|son|daughter/i.test(p.rel||'')),out=[];fstart=new Set();
- G.filter(g=>g.length>1).forEach(g=>{g=[...g].sort((a,b)=>ch(a)-ch(b));fstart.add(g[0].id);out.push(...g)});
- const one=G.filter(g=>g.length==1).map(g=>g[0]);if(one.length){fstart.add(one[0].id);out.push(...one)}return out}
+function famOrder(){const out=[];fstart=new Set();let pm=false;fams().forEach(g=>{g=[...g].sort((a,b)=>isCh(a)-isCh(b));if(g.length>1||pm)fstart.add(g[0].id);pm=g.length>1;out.push(...g)});return out}
 function plst(){return famOrder().filter(match).map(p=>`<div class="p" style="${fstart.has(p.id)?'margin-top:14px;':''}${p.act=='Inactive'?'opacity:.6':''}"><span class="nm">${esc(full(p))}<small>${esc(sub(p))}</small></span><button class="btn g" data-a="ed" data-i="${p.id}">Edit</button><button class="${armed===p.id?'btn d':'x'}" data-a="del" data-i="${p.id}">${armed===p.id?'Tap Again To Delete':'Delete'}</button></div>`).join('')||'<p class="mu">No members yet.</p>'}
 
 function render(){
@@ -156,16 +165,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='tab'){tab=i;q='';edit=null;armed=null;msg=''}
  else if(a=='cfg'){saveCfg({url:$('#cu').value.trim(),token:$('#ck').value.trim()}).then(()=>location.reload());return}
  else if(a=='cpy'){const t=$('#gs');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select the text and copy it'});return}
+ else if(a=='epick'){$('#ve').value=esug[+i]||'';$('#vec').innerHTML='';return}
  else if(a=='vpick'){const x=vsug[+i];if(x){$('#vn').value=x.n;$('#ve').value=x.e||'';$('#vg').value=x.g||'';vsug=[];$('#vs').innerHTML=''}return}
  else if(a=='rf'){if(base===null)pull(true);else if(sig(S)!==sig(base))syncOut();else pull(true);return}
  else if(a=='exp'){expo();return}
+ else if(a=='top'){scrollTo({top:0,behavior:'smooth'});return}
+ else if(a=='jv'){const e=$('#vsec');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});return}
  else if(a=='ses')ses=i;
  else if(a=='grp')grp=i=='1';
  else if(a=='fam'){const ids=i.split(','),r=rec();if(ids.every(x=>r.p.includes(x)))r.p=r.p.filter(x=>!ids.includes(x));else ids.forEach(x=>{if(!r.p.includes(x))r.p.push(x)});save()}
  else if(a=='tog'){const r=rec(),o=r.o||(r.o=[]),x=r.p.indexOf(i);
   if(x<0)r.p.push(i);else if(!o.includes(i))o.push(i);else{r.p.splice(x,1);o.splice(o.indexOf(i),1)}
   save()}
- else if(a=='addv'){const n=$('#vn').value.trim();if(!n)return;let ev=$('#ve').value=='__new'?$('#ven').value.trim():$('#ve').value;const ex=eccList().find(x=>x.toLowerCase()==ev.toLowerCase());if(ev&&!ex)(S.ecc||(S.ecc=[])).push(ev);else if(ex)ev=ex;rec().v.push({n,o:$('#vm').value=='Online',e:ev,g:$('#vg').value});save()}
+ else if(a=='addv'){const n=$('#vn').value.trim();if(!n)return;let ev=$('#ve').value.trim();const ex=eccList().find(x=>x.toLowerCase()==ev.toLowerCase());if(ev&&!ex)(S.ecc||(S.ecc=[])).push(ev);else if(ex)ev=ex;rec().v.push({n,o:$('#vm').value=='Online',e:ev,g:$('#vg').value});save()}
  else if(a=='vm'){const v=rec().v[+i];v.o=!v.o;save()}
  else if(a=='delv'){rec().v.splice(+i,1);save()}
  else if(a=='saveP'){const f=$('#pf').value.trim(),l=$('#pl').value.trim();if(!f&&!l)return;
@@ -177,22 +189,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(!p.rel||p.lid){p.lid='';p.rt='';p.rel=''}
   S.people.forEach(x=>{if(x.lid){const o=S.people.find(y=>y.id===x.lid);if(o)x.rel=x.rt+' '+full(o)}});
   if(sel&&rt==='Married to'){const o=S.people.find(y=>y.id===sel);if(o&&!o.lid&&!o.rel){o.lid=p.id;o.rt='Married to';o.rel='Married to '+full(p)}}
-  edit=null;save()}
+  relink();edit=null;save()}
  else if(a=='cancel')edit=null;
  else if(a=='ed'){const p=S.people.find(x=>x.id===i);if(p){resolve(p);save()}edit=i;scrollTo(0,0)}
- else if(a=='del'){if(armed===i){S.people=S.people.filter(p=>p.id!==i);S.people.forEach(x=>{if(x.lid===i){x.lid='';x.rt='';x.rel=''}});Object.values(S.att).forEach(r=>r.p=r.p.filter(x=>x!==i));armed=null;save()}else armed=i}
+ else if(a=='del'){if(armed===i){S.people=S.people.filter(p=>p.id!==i);S.people.forEach(x=>{if(x.lid===i){if(x.rt=='Child of'&&x.lid2&&x.lid2!==i){x.lid=x.lid2}else{x.lid='';x.rt='';x.rel=''}}});relink();Object.values(S.att).forEach(r=>r.p=r.p.filter(x=>x!==i));armed=null;save()}else armed=i}
  else if(a=='bk'){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{$('#rs').value=t;$('#rs').select();b.textContent='Select and copy the text below'});return}
  else if(a=='rest'){try{const d=JSON.parse($('#rs').value);if(!Array.isArray(d.people)||!d.att)throw 0;S=d;save();b.textContent='Restored'}catch(x){b.textContent='That is not a valid backup'}return}
  render()});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id=='vn'){$('#vs').innerHTML=vchips(t.value)}
+ if(t.id=='ve'){$('#vec').innerHTML=eccChips(t.value)}
  if(t.id=='q'){q=t.value;const l=tab=='roll'?$('#lst'):$('#plst');l.innerHTML=tab=='roll'?lst():tab=='visitors'?vlst():plst()}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id=='dt'&&t.value){date=t.value;render()}
  else if(t.id=='hd'&&t.value){hd=t.value;render()}
  else if(t.id=='hp'){pid=t.value;render()}
  else if(t.id=='ty'){ty=t.value;render()}
- else if(t.id=='ve'){$('#ven').style.display=t.value=='__new'?'':'none';if(t.value=='__new')$('#ven').focus()}
+
  else if(t.id=='fl'&&t.files[0])imp(t.files[0])});
 function csv(t){t=t.replace(/^\ufeff/,'');const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','||ch==';'||ch=='\t'){r.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(c);R.push(r);r=[];c=''}else c+=ch}if(c!==''||r.length){r.push(c);R.push(r)}return R}
 async function xlsx(buf){const u=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();
@@ -224,14 +237,14 @@ async function imp(f){try{
   const k=(first+'|'+last).toLowerCase();if(have.has(k)){sk++;return}have.add(k);
   const s=pick(r,/status|bapt|type|categ/).toLowerCase();
   S.people.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,6)+n,first,last,status:s[0]=='b'?'Bro':s[0]=='s'?'Sis':s[0]=='y'?'Youth':'',rel:pick(r,/married|child|relat|spouse|parent|family$/)});n++});
- S.people.forEach(resolve);save();msg=`Imported ${n} members${sk?`, skipped ${sk} already on the roll`:''}.`}catch(e){msg='That file could not be read. Use a .csv or .xlsx file with a header row (save older .xls files as .xlsx).'}
+ S.people.forEach(resolve);relink();save();msg=`Imported ${n} members${sk?`, skipped ${sk} already on the roll`:''}.`}catch(e){msg='That file could not be read. Use a .csv or .xlsx file with a header row (save older .xls files as .xlsx).'}
  render()}
 render();
 const SID='',SV='Google Sheets';
 let ver=0,mcp=null,base=null,busy=false,again=false,err='',at='';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stat=(r,id)=>r&&r.p.includes(id)?(r.o&&r.o.includes(id)?'Online':'In person'):'Absent';
-function sig(s){const P=s.people.map(p=>[p.id,p.first,p.last,p.status,p.rt||'',p.lid||'',p.rel||'',p.act||'Active',p.why||''].join('|')).sort().join('#');
+function sig(s){const P=s.people.map(p=>[p.id,p.first,p.last,p.status,p.rt||'',p.lid||'',p.rel||'',p.act||'Active',p.why||'',p.lid2||''].join('|')).sort().join('#');
  const A=Object.keys(s.att).filter(k=>{const r=s.att[k];return r.p.length||(r.v||[]).length}).sort().map(k=>{const r=s.att[k];return k+':'+[...r.p].sort().join(',')+':'+[...(r.o||[])].sort().join(',')+':'+(r.v||[]).map(v=>v.id+'/'+v.n+'/'+(v.o?1:0)+'/'+(v.e||'')+'/'+(v.g||'')).sort().join(',')}).join('#');return P+'##'+A}
 function ensureIds(){Object.values(S.att).forEach(r=>(r.v||[]).forEach(v=>{if(!v.id)v.id='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}))}
 function diff(b,s){const ts=new Date().toISOString(),nm=id=>{const p=s.people.find(x=>x.id===id)||b.people.find(x=>x.id===id);return p?p.first+' '+p.last:''};
@@ -243,7 +256,7 @@ function diff(b,s){const ts=new Date().toISOString(),nm=id=>{const p=s.people.fi
   yv.forEach(w=>{if(!xv.find(v=>v.id===w.id))V.push([ts,d,se,w.id,w.n,'Removed'])})});
  return{A,V,M:sig({people:s.people,att:{}})!==sig({people:b.people,att:{}})}}
 async function run(e,s){const c=(t,i)=>mcp.callTool(SV,t,{spreadsheetId:SID,...i});
- if(e.M){const rows=s.people.map(p=>[p.id,p.first,p.last,p.status||'',p.rt||'',p.lid||'',p.rel||'',p.act=='Inactive'?'Inactive':'Active',p.why||'']);await c('batch_clear_values',{ranges:['Members!A2:I']});if(rows.length)await c('update_values',{range:'Members!A2:I'+(rows.length+1),values:rows})}
+ if(e.M){const rows=s.people.map(p=>[p.id,p.first,p.last,p.status||'',p.rt||'',p.lid||'',p.rel||'',p.act=='Inactive'?'Inactive':'Active',p.why||'',p.lid2||'']);await c('batch_clear_values',{ranges:['Members!A2:J']});if(rows.length)await c('update_values',{range:'Members!A2:J'+(rows.length+1),values:rows})}
  if(e.A.length)await upsert('Attendance',e.A,'Absent');
  if(e.V.length)await upsert('Visitors',e.V,'Removed')}
 async function upsert(sh,ev,gone){const W=sh=='Visitors'?8:6,L=W==8?'H':'F',call=(t,i)=>mcp.callTool(SV,t,{spreadsheetId:SID,...i}),g=(r,i)=>r[i]==null?'':String(r[i]);
@@ -271,16 +284,16 @@ async function rd(range){const r=await mcp.callTool(SV,'get_values',{spreadsheet
 async function pull(manual){if(!mcp||busy)return;const v0=ver;
  if(base!==null&&sig(S)!==sig(base)){syncOut();return}
  const ae=document.activeElement;if(!manual&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
- try{const[m,a,v]=await Promise.all([rd('Members!A2:I'),rd('Attendance!A2:F'),rd('Visitors!A2:H')]);
+ try{const[m,a,v]=await Promise.all([rd('Members!A2:J'),rd('Attendance!A2:F'),rd('Visitors!A2:H')]);
   const c=(r,i)=>r[i]==null?'':String(r[i]),bt=(x,y)=>c(x,0)<c(y,0)?-1:c(x,0)>c(y,0)?1:0;
   const rowIds=m.map(r=>c(r,0)),fresh=[];
-  const people=m.map((r,i)=>{if(!rowIds[i]&&!c(r,1)&&!c(r,2))return null;if(!rowIds[i]){rowIds[i]='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh.push(i)}const st=c(r,3).trim(),k=st.toLowerCase()[0];return{id:rowIds[i],first:c(r,1).trim(),last:c(r,2).trim(),status:k=='b'?'Bro':k=='s'?'Sis':k=='y'?'Youth':st,rt:c(r,4),lid:c(r,5),rel:c(r,6),act:/^inact/i.test(c(r,7))?'Inactive':'Active',why:c(r,8)}}).filter(Boolean);
+  const people=m.map((r,i)=>{if(!rowIds[i]&&!c(r,1)&&!c(r,2))return null;if(!rowIds[i]){rowIds[i]='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh.push(i)}const st=c(r,3).trim(),k=st.toLowerCase()[0];return{id:rowIds[i],first:c(r,1).trim(),last:c(r,2).trim(),status:k=='b'?'Bro':k=='s'?'Sis':k=='y'?'Youth':st,rt:c(r,4),lid:c(r,5),rel:c(r,6),act:/^inact/i.test(c(r,7))?'Inactive':'Active',why:c(r,8),lid2:c(r,9)}}).filter(Boolean);
   if(fresh.length)await mcp.callTool(SV,'update_values',{spreadsheetId:SID,range:'Members!A2:A'+(m.length+1),values:rowIds.map(x=>[x])});
   const att={},get=(d,s)=>att[d+'|'+s]||(att[d+'|'+s]={p:[],o:[],v:[]});
   a.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5);x.p=x.p.filter(y=>y!==id);x.o=x.o.filter(y=>y!==id);if(st=='In person')x.p.push(id);else if(st=='Online'){x.p.push(id);x.o.push(id)}});
   v.filter(r=>r[1]&&r[3]).sort(bt).forEach(r=>{const x=get(c(r,1),c(r,2)),id=c(r,3),st=c(r,5),i=x.v.findIndex(w=>w.id===id);if(st=='Removed'){if(i>=0)x.v.splice(i,1)}else if(i>=0)Object.assign(x.v[i],{o:st=='Online',e:c(r,6),g:c(r,7)});else x.v.push({id,n:c(r,4),o:st=='Online',e:c(r,6),g:c(r,7)})});
   if(ver!==v0||busy)return;
-  const N={people,att};
+  const N={people,att};relink(people);
   if(base===null&&!people.length&&S.people.length){base={people:[],att:{}};setSy();syncOut();return}
   if(sig(N)!==sig(S)){N.ecc=S.ecc;S=N;try{localStorage.setItem('roll1',JSON.stringify(S))}catch(e){}render()}
   base=clone(N);err='';at=new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});setSy();tidy(a,v)
