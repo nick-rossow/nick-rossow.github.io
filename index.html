@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Sunday Roll</title>
+<meta name="claude:search" content="Attendance roll for Sunday morning and afternoon church sessions on an iPad. Mark members present, track visitors separately with a running count, look up any past date or person, and import members from CSV or Excel. Similar to a church attendance register.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -40,6 +41,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 select:required:invalid{color:var(--mu)}select option{color:var(--tx)}input::placeholder,textarea::placeholder{color:var(--mu)}#lst .fg{break-inside:avoid}
 .syn{border:0;background:#d9730d;color:#fff;border-radius:10px;padding:10px 24px;font-weight:700;min-height:42px;font-size:16px}.syn:disabled{opacity:.6}.er{color:var(--bad)}body.bz #v,body.bz nav{pointer-events:none;opacity:.6}
 .help h2{font-size:20px;margin:0 0 8px}.help h3{font-size:17px;margin:18px 0 4px}.help p,.help li{line-height:1.5}.help ul{padding-left:22px;margin:6px 0}.help code{background:var(--bg);padding:1px 6px;border-radius:6px}
+.help table{width:100%;border-collapse:collapse;margin:8px 0}.help th,.help td{border:1px solid var(--ln);padding:6px 10px;text-align:left}.help th{background:var(--bg)}.help blockquote{margin:8px 0;padding:6px 12px;border-left:4px solid var(--ac);background:var(--bg)}.help h1{font-size:22px;margin:0 0 8px}.help [id]{scroll-margin-top:64px}.help a{color:var(--ac)}.help ol{padding-left:22px;margin:6px 0}.help pre{overflow-x:auto;background:var(--bg);padding:8px;border-radius:8px}
 </style></head><body><div class="w">
 <div id="sy" class="mu" style="font-size:14px;margin:0 0 8px;padding:6px 2px;display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:34px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)"></div><nav id="nav"></nav><div id="v"></div></div>
 <script>
@@ -65,7 +67,9 @@ const sub=p=>[p.status,p.rel,p.act=='Inactive'?'Inactive'+(p.why?': '+p.why:''):
 async function expo(){const em=$('#em'),qq=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
  const rows=[['First name','Last name','Status','Married to / child of','Comments'],...sorted().map(p=>[p.first,p.last,p.status,p.rel,p.cm])];
  const csv='\ufeff'+rows.map(r=>r.map(qq).join(',')).join('\r\n');
- try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='roll-members.csv';document.body.appendChild(a);a.click();a.remove();em.textContent='Export ready.'}catch(e){try{await navigator.clipboard.writeText(csv);em.textContent='The CSV was copied. Paste it into Notes or a spreadsheet.'}catch(x){em.textContent='Could not export.'}}}
+ let d=null;try{d=await claude.use('downloads')}catch(e){}
+ if(d){try{await d.save({filename:'roll-members.csv',data:csv});em.textContent='Export ready.'}catch(e){em.textContent=e&&e.code=='declined'?'Export cancelled.':'Could not save the file.'}}
+ else{try{await navigator.clipboard.writeText(csv);em.textContent='Downloads are not available here, so the CSV was copied. Paste it into Notes or a spreadsheet.'}catch(e){em.textContent='Could not export from this view.'}}}
 function resolve(p){if(!p.rel||p.lid)return;const n=s=>' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ',t=n(p.rel);
  const o=S.people.find(o=>o.id!==p.id&&o.first&&o.last&&t.includes(n(o.first+' '+o.last)));
  if(o){p.lid=o.id;p.rt=/child|son|daughter|kid/i.test(p.rel)?'Child of':'Married to'}}
@@ -123,13 +127,7 @@ history(){const p=S.people.find(x=>x.id===pid);
  <p class="mu">Visitors, Running Total: ${allV()} (Bro ${vcount('Bro')}, Sis ${vcount('Sis')}, Youth ${vcount('Youth')})</p>`},
 data(){return `<h2 style="margin-top:0">Import Members</h2><p class="mu">CSV or Excel with columns like First name, Last name, Status (Bro, Sis or Youth), and Married to / child of. People already on the roll are skipped.</p>
  <input type="file" id="fl" accept=".csv,.xlsx,.xls"><p>${esc(msg)}</p>
- <h2>Google Sheets Link</h2><p class="mu">Optional. The app works offline. Tap the orange Sync button at the top right to send your changes to a Google spreadsheet and bring in anyone else's.</p>
- <div class="row"><input id="cu" type="text" placeholder="Web App URL" value="${esc(cfgv('url'))}"></div>
- <div class="row"><input id="ck" type="password" autocomplete="off" placeholder="Access Code" style="flex:1;min-width:140px" value="${esc(cfgv('token'))}"><button class="btn" data-a="cfg">Save And Connect</button></div>
- <details class="card"><summary><b>Setup Steps And Script</b></summary>
- <ol><li>Open your Google spreadsheet. Add three tabs named Members, Attendance and Visitors, with the header rows shown in the setup notes.</li><li>Choose Extensions, then Apps Script. Delete any code and paste the script below.</li><li>Change the access code on the first line to your own, then save.</li><li>Choose Deploy, New deployment, type Web app. Set Execute as: Me and Who has access: Anyone. Deploy and allow access.</li><li>Copy the Web app URL, paste it above with the same access code, and tap Save And Connect.</li></ol>
- <textarea id="gs" readonly rows="10" style="width:100%;font:13px monospace">${esc(GS)}</textarea><div class="row" style="margin-top:8px"><button class="btn g" data-a="cpy">Copy Script</button></div></details>
- <h2>Backup</h2><p class="mu">Records are saved on this iPad. Tap Sync to send them to the Google sheet. Copy a backup and keep it somewhere safe.</p>
+ <h2>Backup</h2><p class="mu">Records are saved on this iPad. Tap the orange Sync button to send them to the Claude_Roll Google sheet. Copy a backup and keep it somewhere safe.</p>
  <div class="row"><button class="btn" data-a="bk">Copy Backup</button></div>
  <textarea id="rs" rows="4" placeholder="Paste A Backup Here To Restore" style="width:100%"></textarea>
  <div class="row" style="margin-top:8px"><button class="btn g" data-a="rest">Restore Backup</button></div>`}};
@@ -146,8 +144,39 @@ function reportRows(att,people){const yrs=[...new Set(Object.keys(att).filter(k=
  yrs.forEach(y=>[['AM','Morning'],['PM','Afternoon']].forEach(([s,n])=>tallyCalc(y,s,att,people).forEach((a,m)=>R.push([+y,'Q'+(Math.floor(m/3)+1),MN[m],n,...a,a.reduce((x,z)=>x+z,0)]))));return R}
 let helpHtml=null;
 const HELP_FB="<h2>Sunday Roll Help</h2>\n<p>Sunday Roll records who attended the Sunday morning and afternoon sessions, keeps the member and visitor lists, and works out monthly totals. It works without an internet connection. It only talks to the Google sheet when you tap the orange <b>Sync</b> button at the top right.</p>\n\n<h3>Taking the roll (Roll tab)</h3>\n<ul>\n<li>Choose the <b>date</b>, then <b>Morning</b> or <b>Afternoon</b>.</li>\n<li>Tap a member once for <b>In Person</b>, a second time for <b>Online</b> (blue), and a third time to clear.</li>\n<li>Members are listed family by family, by last name from Z to A. Parents come first and children below them.</li>\n<li><b>Zoom -</b> and <b>Zoom +</b> make the list smaller or larger and change the number of columns. Your choice is remembered.</li>\n<li><b>Jump To Visitors</b> scrolls to the visitor section. <b>Back To Top</b> brings you back.</li>\n<li>The cards at the top show members present (in person and online) and visitors today.</li>\n</ul>\n\n<h3>Visitors on the Roll tab</h3>\n<ul>\n<li>Type the <b>Visitor Name</b>, choose or type a <b>Home Ecclessia</b>, choose <b>Bro / Sis / Youth</b> (leave blank if unknown), choose <b>In Person</b> or <b>Online</b>, then tap <b>Add Visitor</b>.</li>\n<li>The Home Ecclessia box filters as you type. If the name does not exist, what you type is added to the list for next time.</li>\n<li><b>Previous Visitors</b> appear under the form. Tap one to add them straight away with their saved Home Ecclessia and Bro / Sis / Youth. Use <b>Surname</b> or <b>Most Frequent</b> to change the order.</li>\n<li>A visitor is the same person only when both the <b>name and the Home Ecclessia</b> match.</li>\n<li>Next to each visitor you can switch In Person / Online or <b>Remove</b> them.</li>\n</ul>\n\n<h3>Members tab</h3>\n<ul>\n<li><b>New Member</b>: enter the first and last name, Status (Bro, Sis, Youth or blank), and optionally who they are Married To or a Child Of.</li>\n<li>When you link a child to one parent, the app links the other parent automatically (the parent's spouse).</li>\n<li>Set a member to <b>Inactive</b> to remove them from the Roll and Members lists. Enter a reason and the date.</li>\n<li><b>Comments</b> can be added or changed any time for active and inactive members.</li>\n<li><b>Import From CSV Or Excel</b> adds members from a file with columns such as First name, Last name, Status, Married to / child of and Comments. People already on the roll are skipped.</li>\n<li><b>Export Members To CSV</b> saves the member list to a file.</li>\n</ul>\n\n<h3>Inactive tab</h3>\n<p>Lists inactive members with the reason, the date they were made inactive (dd/mm/yyyy) and any comments. <b>Make Active</b> puts a member back on the roll. <b>Edit</b> opens their details.</p>\n\n<h3>Visitors tab</h3>\n<p>Shows every visitor recorded, how many times each has visited and when, with the running total of visitors. Use the search box to find someone.</p>\n\n<h3>History tab</h3>\n<ul>\n<li><b>Look Up A Date</b> shows the Morning and Afternoon summary: total attendance, members and visitors with Bro, Sis, Youth and Unknown counts, and the member and visitor lists.</li>\n<li><b>Look Up A Member Or Visitor</b> shows every session they attended.</li>\n<li><b>Running Tally</b> has a Morning Tally and an Afternoon Tally for the chosen year. Each month adds up all sessions. <b>Bro, Sis, Youth</b> and <b>Visitors</b> count people who attended in person. <b>Audio</b> counts members and visitors who attended online. <b>1/4 ly</b> is the quarter total and <b>Yearly</b> is the year total.</li>\n</ul>\n\n<h3>Data tab</h3>\n<ul>\n<li><b>Import Members</b> reads a CSV or Excel (.xlsx) file.</li>\n<li><b>Google Sheets Link</b> holds the web app address and access code used by Sync (downloaded version only).</li>\n<li><b>Backup</b> copies all your records so you can keep them safe, and restores them from a copy.</li>\n</ul>\n\n<h3>Sync</h3>\n<ul>\n<li>Everything you enter is saved on the device straight away. Nothing is sent until you tap <b>Sync</b>.</li>\n<li>The status next to the button says <b>Changes not synced</b>, <b>Syncing</b>, or when it was <b>Last synced</b>.</li>\n<li>Sync sends your changes to the Google sheet and brings in changes made on other devices. If two devices change the same record, the last one to sync wins.</li>\n<li>Sync also updates the <b>Monthly Report</b> tab in the sheet with the same monthly totals shown in the Running Tally.</li>\n<li>If the sheet cannot be reached, your changes stay safely on the device. Tap Sync again when you are back online.</li>\n</ul>\n\n<h3>The Google sheet</h3>\n<ul>\n<li><b>Members</b>: one row per member, including status, links, active or inactive, reason, date and comments.</li>\n<li><b>Attendance</b>: one row per member for each date and session.</li>\n<li><b>Visitors</b>: one row per visitor for each date and session, with Home Ecclessia and Bro / Sis / Youth.</li>\n<li><b>Monthly Report</b>: one row per year, month and session with the Bro, Sis, Youth, Visitors and Audio totals.</li>\n<li>You may add members directly in the Members tab (leave the ID blank). They appear in the app after the next Sync.</li>\n</ul>\n\n<h3>Using it on an iPad without internet</h3>\n<ul>\n<li>Open the page in Safari while online, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>\n<li>Keep <code>index.html</code> and <code>sw.js</code> together on the web host so the page can open offline after the first visit.</li>\n<li>Open the Help page once while online so this guide is also available offline.</li>\n</ul>\n\n<h3>Troubleshooting</h3>\n<ul>\n<li><b>Sync says it could not reach the web app</b>: check the web app address ends in <code>/exec</code> and that the deployment access is set to Anyone.</li>\n<li><b>The access code does not match</b>: re-enter the code on the Data tab exactly as set in the Google script.</li>\n<li><b>Sync feels slow</b>: update the Google script to the latest version and redeploy it as a new version.</li>\n<li><b>A member does not appear on the Roll</b>: check they are not marked Inactive.</li>\n</ul>";
-async function loadHelp(){if(helpHtml!==null||location.protocol.indexOf('http')!=0)return;helpHtml='';
- try{const r=await fetch('readme.html',{cache:'no-cache'});if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');d.querySelectorAll('script,style,link,iframe,object,embed,meta,title').forEach(x=>x.remove());const h=(d.body?d.body.innerHTML:'').trim();if(h)helpHtml=h}catch(e){}
+function md(src){src=String(src).replace(/\r/g,'').replace(/^---\n[\s\S]*?\n---\n/,'');
+ const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),slug=t=>t.toLowerCase().replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-');
+ const inl=t=>{const cd=[];t=E(t).replace(/`([^`]+)`/g,(m,c)=>{cd.push(c);return '\u0000'+(cd.length-1)+'\u0000'});
+  t=t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,a,u)=>'<a href="'+u+'"'+(u[0]=='#'?'':' target="_blank" rel="noopener"')+'>'+a+'</a>');
+  t=t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,(m,p,u)=>p+'<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>');
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>');
+  return t.replace(/\u0000(\d+)\u0000/g,(m,i)=>'<code>'+cd[i]+'</code>')};
+ const L=src.split('\n'),out=[],li=/^(\s*)([-*]|\d+\.)\s+(.*)$/,cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+ const isBlock=l=>/^(#{1,6}\s|>|```|\s*([-*]|\d+\.)\s|\|)/.test(l)||/^(-{3,}|\*{3,})\s*$/.test(l);
+ let i=0;
+ while(i<L.length){const l=L[i];
+  if(!l.trim()){i++;continue}
+  if(/^```/.test(l)){const b=[];i++;while(i<L.length&&!/^```/.test(L[i]))b.push(L[i++]);i++;out.push('<pre><code>'+E(b.join('\n'))+'</code></pre>');continue}
+  let m=l.match(/^(#{1,6})\s+(.*)$/);if(m){out.push('<h'+m[1].length+' id="'+slug(m[2])+'">'+inl(m[2])+'</h'+m[1].length+'>');i++;continue}
+  if(/^(-{3,}|\*{3,})\s*$/.test(l)){out.push('<hr>');i++;continue}
+  if(/^\|/.test(l)&&i+1<L.length&&/^\|?[\s:|-]+\|[\s:|-]*$/.test(L[i+1])){const h=cells(l);i+=2;const rows=[];while(i<L.length&&/^\|/.test(L[i]))rows.push(cells(L[i++]));
+   out.push('<table><tr>'+h.map(c=>'<th>'+inl(c)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+inl(c)+'</td>').join('')+'</tr>').join('')+'</table>');continue}
+  if(/^>/.test(l)){const b=[];while(i<L.length&&/^>/.test(L[i]))b.push(L[i++].replace(/^>\s?/,''));out.push('<blockquote>'+inl(b.join(' '))+'</blockquote>');continue}
+  if(li.test(l)){const it=[];
+   while(i<L.length){const x=L[i];
+    if(!x.trim()){let j=i+1;while(j<L.length&&!L[j].trim())j++;if(j<L.length&&li.test(L[j])){i=j;continue}break}
+    const n=x.match(li);if(n)it.push({ind:n[1].length,type:/\d/.test(n[2])?'ol':'ul',text:n[3]});
+    else if(/^\s+\S/.test(x)&&it.length)it[it.length-1].text+=' '+x.trim();else break;
+    i++}
+   let h='',st=[];it.forEach(t=>{while(st.length&&t.ind<st[st.length-1].ind)h+='</li></'+st.pop().type+'>';
+    if(!st.length||t.ind>st[st.length-1].ind){h+='<'+t.type+'><li>'+inl(t.text);st.push({ind:t.ind,type:t.type})}else h+='</li><li>'+inl(t.text)});
+   while(st.length)h+='</li></'+st.pop().type+'>';out.push(h);continue}
+  const p=[];while(i<L.length&&L[i].trim()&&!isBlock(L[i]))p.push(L[i++].trim());if(!p.length){p.push(l.trim());i++}out.push('<p>'+inl(p.join(' '))+'</p>')}
+ return out.join('\n')}
+try{const t=localStorage.getItem('rollhelpmd');if(t)helpHtml=md(t)}catch(e){}
+let helpTried=false;
+async function loadHelp(){if(helpTried)return;helpTried=true;
+ for(const b of ['main','master']){try{const r=await fetch('https://raw.githubusercontent.com/nick-rossow/nick-rossow.github.io/'+b+'/README.md',{cache:'no-cache'});if(!r.ok)continue;const t=await r.text();if(t.trim()){helpHtml=md(t);try{localStorage.setItem('rollhelpmd',t)}catch(x){}break}}catch(e){break}}
  const el=$('#hlp');if(el&&tab=='help')el.innerHTML=helpHtml||HELP_FB}
 function tally(){const cy=String(new Date().getFullYear()),yrs=new Set([cy]);Object.keys(S.att).forEach(k=>{if(/^\d{4}/.test(k))yrs.add(k.slice(0,4))});
  const Y=[...yrs].sort(),yr=Y.includes(ty)?ty:cy,M=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -178,8 +207,6 @@ function render(){
  $('#v').innerHTML=views[tab]()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i;
  if(a=='tab'){tab=i;q='';edit=null;armed=null;msg=''}
- else if(a=='cfg'){try{localStorage.setItem('rollcfg',JSON.stringify({url:$('#cu').value.trim(),token:$('#ck').value.trim()}))}catch(x){}location.reload();return}
- else if(a=='cpy'){const t=$('#gs');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select the text and copy it'});return}
  else if(a=='epick'){$('#ve').value=esug[+i]||'';$('#vec').innerHTML='';return}
  else if(a=='vpick'){const x=vsug[+i];if(x){rec().v.push({n:x.n,o:$('#vm').value=='Online',e:x.e||'',g:x.g||''});save()}}
  else if(a=='sync'){doSync();return}
@@ -258,8 +285,8 @@ async function imp(f){try{
  S.people.forEach(resolve);relink();save();msg=`Imported ${n} members${sk?`, skipped ${sk} already on the roll`:''}.`}catch(e){msg='That file could not be read. Use a .csv or .xlsx file with a header row (save older .xls files as .xlsx).'}
  render()}
 render();
-const SID='',SV='Google Sheets';
-let mcp=null,base=(()=>{try{return JSON.parse(localStorage.getItem('rollbase'))}catch(e){return null}})(),busy=false,stage='',err='',at=(()=>{try{return localStorage.getItem('rollat')||''}catch(e){return ''}})();const SYNC_OFF='Saved on this iPad. Add the Google Sheets link on the Data tab to sync.';
+const SID='1NzUNLsKXAx7IdSaI-VoqEVNqbdOdHgBydgIG1XbhIx8',SV='Google Sheets';
+let mcp=null,base=(()=>{try{return JSON.parse(localStorage.getItem('rollbase'))}catch(e){return null}})(),busy=false,stage='',err='',at=(()=>{try{return localStorage.getItem('rollat')||''}catch(e){return ''}})();const SYNC_OFF='Saved on this iPad only.';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const stat=(r,id)=>r&&r.p.includes(id)?(r.o&&r.o.includes(id)?'Online':'In person'):'Absent';
 function sig(s){const P=s.people.map(p=>[p.id,p.first,p.last,p.status,p.rt||'',p.lid||'',p.rel||'',p.act||'Active',p.why||'',p.lid2||'',p.idt||'',p.cm||''].join('|')).sort().join('#');
@@ -285,7 +312,7 @@ function applyRows(T,ev,gone,W){const g=(r,i)=>r[i]==null?'':String(r[i]);T=T.ma
 function tableOps(sh,W,res){const L=W==8?'H':'F',o=[];if(!res.changed)return o;
  if(res.N.length)o.push({tool:'update_values',range:sh+'!A2:'+L+(res.N.length+1),values:res.N});
  if(res.tlen>res.N.length)o.push({tool:'batch_clear_values',ranges:[sh+'!A'+(res.N.length+2)+':'+L+(res.tlen+1)]});return o}
-function ecode(x){const c=x&&x.code;return c=='not_granted'?'The access code does not match the sheet script.':c=='bad_response'?'The web app did not answer correctly. In Deploy, set Who has access to Anyone, and use the URL ending in /exec.':c=='script'?'The script reported: '+x.message+' (check the tab names Members, Attendance and Visitors).':'Could not reach the web app. Check the URL ends in /exec and that Who has access is set to Anyone. Changes are kept on this iPad.'}
+function ecode(x){return ['needs_reauth','server_not_connected','not_in_manifest','not_granted','approval_required'].includes(x&&x.code)?'Google Sheets is not connected. Reconnect it, then tap Sync.':'Could not reach the sheet. Changes are kept on this iPad.'}
 function dirty(){return base===null?(S.people.length>0||Object.keys(S.att).length>0):sig(S)!==sig(base)}
 function setSy(){const e=$('#sy');if(!e)return;document.body.classList.toggle('bz',!!busy);
  const st=busy?'Syncing'+(stage?' ('+stage+')':'')+'...':err?err:!mcp?SYNC_OFF:dirty()?'Changes not synced':(at?'Last synced '+at:'Not synced yet');
@@ -326,18 +353,6 @@ async function doSync(){
   try{localStorage.setItem('roll1',JSON.stringify(S));localStorage.setItem('rollbase',JSON.stringify(base));localStorage.setItem('rollat',at)}catch(x){}
  }catch(x){err=ecode(x)}
  busy=false;stage='';setSy();render()}
-const GS="// Sunday Roll: Google Sheets link. Paste this into Extensions > Apps Script\n// in the Claude_Roll spreadsheet, change ACCESS_CODE, then deploy as a web app.\nvar ACCESS_CODE = 'change-this-code';\n\nfunction doPost(e) {\n  var out, lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(20000);\n    var b = JSON.parse(e.postData.contents);\n    if (b.token !== ACCESS_CODE) throw new Error('bad access code');\n    if (b.ops) {\n      var rs = [];\n      for (var i = 0; i !== b.ops.length; i++) rs.push(run(b.ops[i]));\n      out = { ok: true, results: rs };\n    } else {\n      out = { ok: true, values: run(b) };\n    }\n  } catch (err) {\n    out = { ok: false, error: String(err) };\n  } finally {\n    try { lock.releaseLock(); } catch (x) {}\n  }\n  return ContentService.createTextOutput(JSON.stringify(out))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet() {\n  return ContentService.createTextOutput('Sunday Roll link is running.');\n}\n\nfunction part(r) {\n  var i = r.indexOf('!'), name = r.slice(0, i), ss = SpreadsheetApp.getActive();\n  return { s: ss.getSheetByName(name) || ss.insertSheet(name), a: r.slice(i + 1) };\n}\n\nfunction put(p, values, num) {\n  var t = p.s.getRange(p.a);\n  var r = p.s.getRange(t.getRow(), t.getColumn(), values.length, values[0].length);\n  if (!num) r.setNumberFormat('@');\n  r.setValues(values);\n}\n\nfunction run(b) {\n  var p;\n  if (b.tool === 'get_values') {\n    p = part(b.range);\n    var v = p.s.getRange(p.a).getDisplayValues();\n    while (v.length > 0 && v[v.length - 1].join('') === '') v.pop();\n    return v;\n  }\n  if (b.tool === 'append_values') {\n    p = part(b.range);\n    var n = b.values.length, w = b.values[0].length;\n    var r = p.s.getRange(p.s.getLastRow() + 1, 1, n, w);\n    r.setNumberFormat('@');\n    r.setValues(b.values);\n    return [];\n  }\n  if (b.tool === 'update_values') {\n    put(part(b.range), b.values, b.num);\n    return [];\n  }\n  if (b.tool === 'batch_clear_values') {\n    for (var i = 0; i !== b.ranges.length; i++) {\n      p = part(b.ranges[i]);\n      p.s.getRange(p.a).clearContent();\n    }\n    return [];\n  }\n  throw new Error('unknown action');\n}\n";
-const CFG=(()=>{try{return JSON.parse(localStorage.getItem('rollcfg'))||{}}catch(e){return{}}})(),cfgv=k=>CFG[k]||'';
-function mkAdapter(cfg){let nb=false;
- const post=async body=>{let r,j;try{r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:cfg.token,...body})})}catch(e){const x=new Error('network');x.code='network';throw x}
-  try{j=await r.json()}catch(e){const x=new Error('bad response');x.code='bad_response';throw x}
-  if(!j.ok){const x=new Error(j.error||'error');x.code=/access code/i.test(j.error||'')?'not_granted':'script';throw x}return j};
- const one=o=>post({tool:o.tool,range:o.range,ranges:o.ranges,values:o.values,num:o.num});
- return{callTool:async(sv,tool,a)=>{const j=await one({tool,range:a.range,ranges:a.ranges,values:a.values});return{payload:{values:j.values||[]}}},
-  many:async ops=>{if(!nb){try{const j=await post({ops:ops.map(o=>({tool:o.tool,range:o.range,ranges:o.ranges,values:o.values,num:o.num}))});return j.results}catch(x){if(!/unknown action/i.test(x.message))throw x;nb=true}}
-   const out=[];for(const o of ops){const j=await one(o);out.push(j.values||[])}return out}}}
-
-if(cfgv('url')&&cfgv('token'))mcp=mkAdapter({url:cfgv('url'),token:cfgv('token')});
 setSy();
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{try{mcp=await claude.use('mcp')}catch(e){}setSy()})();
 </script></body></html>
