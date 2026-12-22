@@ -168,7 +168,7 @@ This export contains names, statuses and relationship text. It does **not** expo
 2. Tap **Copy Backup**.
 3. Paste the copied JSON text into a secure document or note and keep it outside the iPad.
 
-#### Restore a backup - Caution - See Nick before doing this!!
+### Restore a backup - Caution - See Nick before doing this!!
 
 1. Open **Data**.
 2. Paste saved JSON into **Paste A Backup Here To Restore**.
