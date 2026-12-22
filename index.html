@@ -57,7 +57,9 @@ const nice=d=>{const x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateS
 const sorted=()=>[...S.people].sort((a,b)=>(a.last+a.first).localeCompare(b.last+b.first));
 const full=p=>p.first+' '+p.last;
 const act=p=>p.act!='Inactive';
-const isCh=p=>p.rt=='Child of'||(!p.rt&&/child|son|daughter/i.test(p.rel||''));
+var MAR=new Set();
+const isCh=p=>(p.rt=='Child of'&&!MAR.has(p.id))||(!p.rt&&/child|son|daughter/i.test(p.rel||'')),rk=p=>{const i=['Bro','Sis','Youth'].indexOf(p.status);return i<0?3:i};
+const famCmp=(a,b)=>isCh(a)-isCh(b)||rk(a)-rk(b)||a.first.localeCompare(b.first),grpCmp=(a,b)=>b[0].last.localeCompare(a[0].last)||a[0].first.localeCompare(b[0].first);
 const zsort=()=>[...S.people].sort((a,b)=>b.last.localeCompare(a.last)||a.first.localeCompare(b.first));
 const match=p=>!q||(full(p)+' '+(p.rel||'')+' '+(p.cm||'')).toLowerCase().includes(q.toLowerCase());
 const allV=()=>Object.values(S.att).reduce((n,r)=>n+(r.v||[]).length,0);
@@ -77,12 +79,13 @@ function relink(P){P=P||S.people;const by=id=>P.find(y=>y.id===id);
 function fams(){const P=zsort(),par={};P.forEach(p=>par[p.id]=p.id);
  const f=x=>par[x]===x?x:(par[x]=f(par[x]));
  const norm=s=>' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
- P.forEach(p=>{if(p.lid&&par[p.lid]!==undefined)par[f(p.lid)]=f(p.id);if(p.lid2&&par[p.lid2]!==undefined)par[f(p.lid2)]=f(p.id);if(!p.rel)return;const r=norm(p.rel);P.forEach(o=>{if(o.id===p.id||!o.first)return;
+ const sp=new Set(P.filter(y=>y.rt=='Married to'&&y.lid).map(y=>y.lid));MAR=sp;
+ P.forEach(p=>{if(p.rt=='Child of'&&sp.has(p.id))return;if(p.lid&&par[p.lid]!==undefined)par[f(p.lid)]=f(p.id);if(p.lid2&&par[p.lid2]!==undefined)par[f(p.lid2)]=f(p.id);if(!p.rel)return;const r=norm(p.rel);P.forEach(o=>{if(o.id===p.id||!o.first)return;
   if((o.last&&r.includes(norm(o.first+' '+o.last)))||(o.last.toLowerCase()===p.last.toLowerCase()&&r.includes(norm(o.first))))par[f(o.id)]=f(p.id)})});
  const g={};P.forEach(p=>(g[f(p.id)]=g[f(p.id)]||[]).push(p));return Object.values(g)}
 function lst(){if(!grp)return lst0();const r=S.att[key()]||{p:[]};
  const row=p=>`<button class="p ${r.p.includes(p.id)?(r.o&&r.o.includes(p.id)?'on ol':'on'):''}" data-a="tog" data-i="${p.id}"><span class="tick">${r.p.includes(p.id)?'✓':''}</span><span class="nm">${esc(full(p))}</span>${r.o&&r.o.includes(p.id)?'<span class="tag" style="background:var(--ac);color:var(--acx)">Online</span>':''}<span class="tag">${esc(p.status||'—')}</span></button>`;
- const G=fams().map(g=>g.filter(act)).filter(g=>g.length).map(g=>[...g].sort((a,b)=>isCh(a)-isCh(b)));
+ const G=fams().map(g=>g.filter(act)).filter(g=>g.length).map(g=>[...g].sort(famCmp)).sort(grpCmp);
  const blk=(t,m,btn)=>{const s=m.filter(match);if(!s.length)return'';const n=m.filter(p=>r.p.includes(p.id)).length;
   return `<div class="fg">${s.map(row).join('')}</div>`};
  return G.map(g=>blk('',g,0)).join('')||'<p class="mu">No members yet. Add them under Members or import a file under Data.</p>'}
@@ -217,7 +220,7 @@ function vmap(){const m={};Object.entries(S.att).forEach(([k,r])=>(r.v||[]).forE
 function vlst(){const L=vmap().filter(x=>!q||x.n.toLowerCase().includes(q.toLowerCase()));
  return L.map(x=>`<div class="p"><span class="nm">${esc(x.n)}<small>${esc([x.g,x.e].filter(Boolean).join(' · '))}</small><small>${esc(x.ds.sort().reverse().map(k=>{const[d,s,o]=k.split('|');return d+(s=='AM'?' morning':' afternoon')+(o?' (online)':'')}).join('; '))}</small></span><span class="tag">${x.ds.length} visit${x.ds.length==1?'':'s'}</span></div>`).join('')||'<p class="mu">No visitors recorded yet. Add them on the Roll tab.</p>'}
 let fstart=new Set();
-function famOrder(){const out=[];fstart=new Set();let pm=false;fams().forEach(g=>{g=[...g].sort((a,b)=>isCh(a)-isCh(b));if(g.length>1||pm)fstart.add(g[0].id);pm=g.length>1;out.push(...g)});return out}
+function famOrder(){const out=[];fstart=new Set();let pm=false;fams().map(g=>[...g].sort(famCmp)).sort(grpCmp).forEach(g=>{if(g.length>1||pm)fstart.add(g[0].id);pm=g.length>1;out.push(...g)});return out}
 function plst(){return famOrder().filter(act).filter(match).map(p=>`<div class="p" style="${fstart.has(p.id)?'margin-top:14px;':''}${p.act=='Inactive'?'opacity:.6':''}"><span class="nm">${esc(full(p))}<small>${esc(sub(p))}</small>${p.cm?`<small style="white-space:pre-line">Comments: ${esc(p.cm)}</small>`:''}</span><button class="btn g" data-a="ed" data-i="${p.id}">Edit</button><button class="${armed===p.id?'btn d':'x'}" data-a="del" data-i="${p.id}">${armed===p.id?'Tap Again To Delete':'Delete'}</button></div>`).join('')||'<p class="mu">No members yet.</p>'}
 
 function render(){
