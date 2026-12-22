@@ -3,11 +3,6 @@ title: Sunday Roll User Manual
 ---
 
 # Sunday Roll User Manual
-
-**iPad attendance register | User guide**
-
-> This guide describes the supplied `index.html` application.
-
 ## Contents
 
 - [Getting started](#getting-started)
@@ -24,14 +19,14 @@ title: Sunday Roll User Manual
 
 ## Getting started
 
-Open Sunday Roll in Safari on your iPad using the URL where it has been hosted. The application opens on the **Roll** tab.
+[Open web app on device] (https://nick-rossow.github.io/index.html)
 
 The navigation tabs are:
 
 | Tab | Purpose |
 | --- | --- |
-| **Roll** | Record morning and afternoon attendance and visitors. |
-| **Members** | Add, edit, import and export members. |
+| **Roll** | Record morning and afternoon attendance of members and visitors. |
+| **Members** | Add, edit members. |
 | **Inactive** | Review and reactivate inactive members. |
 | **Visitors** | Review visitor histories and repeat visits. |
 | **History** | Look up past attendance and view tallies. |
@@ -39,13 +34,11 @@ The navigation tabs are:
 
 ### First-time setup
 
-1. Open **Members** and add members individually or import a CSV/XLSX file.
-2. Check member names, statuses and family relationships.
-3. Open **Roll** and choose the date and session.
-4. Record attendance and visitors.
-5. Open **Data** and use **Copy Backup** to save a copy outside the iPad.
+1. Open **Data** tab - **See Nick for details.**
+2. Enter URL for google sheet webapp using the link provided - should start with https://script.google.com and end with /exec
+3. Enter Access Code 
 
-> **Important:** Records are saved in the browser's local storage. Clearing website data or changing browsers/devices may remove access to local records. Keep separate backups.
+> **Important:** Records are saved in the browser's local storage IF Google Sheet connection not setup. Clearing website data or changing browsers/devices may remove access to local records. Ensure you press the SYNC button frequently to avoid data loss. 
 
 ## Recording attendance
 
@@ -58,11 +51,11 @@ The navigation tabs are:
    - **Third tap:** Clear attendance (not marked present).
 5. Use **Search Name** to filter the list.
 6. Choose **Families** or **Z–A List** to change the arrangement.
-7. Use **Zoom −** and **Zoom +** to adjust the display size.
+7. Ensure you click the **Sync** button to save the records to the google drive.
+8. Use **Zoom −** and **Zoom +** to adjust the display size.
 
-The summary shows **Members Present**, the in-person/online breakdown, **Visitors Today**, and **Visitors, Running Total**.
+The summary box at the top of the page shows **Members Present**, the in-person/online breakdown and **Visitors Today**.
 
-There is no separate attendance Save button: changes are saved as you tap.
 
 ## Managing members
 
@@ -72,8 +65,9 @@ There is no separate attendance Save button: changes are saved as you tap.
 2. Enter **First Name** and **Last Name**.
 3. Choose a **Status**: **Bro**, **Sis** or **Youth**.
 4. If appropriate, choose **Married to** or **Child of**, then select a **Linked Member** already in the directory.
-5. Choose **Active** or **Inactive**. If inactive, enter a reason and date.
-6. Tap **Add Member** and check the member list.
+5. Choose **Active** or **Inactive**.
+6. Optionally add a comment eg. Transferrred from, Baptised 
+7. Tap **Add Member** and check the member list.
 
 > The form does not enforce every field. For reliable records, always enter both names and a status.
 
@@ -81,7 +75,7 @@ There is no separate attendance Save button: changes are saved as you tap.
 
 1. Find the person on **Members**, using **Search Name** if necessary.
 2. Tap **Edit**.
-3. Update details and tap **Save Changes**, or tap **Cancel**.
+3. Update details eg adding a comment such as Baptised on date and tap **Save Changes**, or tap **Cancel**.
 
 ### Make a member inactive or active
 
@@ -107,6 +101,8 @@ For returning visitors, select their name under **Previous Visitors**. You can s
 For a visitor already recorded in the current session, use the **In Person / Online** button to change attendance mode, or **Remove** to remove that visit.
 
 The **Visitors** tab lists visitors, visit counts and dates. Repeat visitors are matched by name, so use consistent spelling.
+
+> **Caution:** Deletion of the only visit for a visitor deletes the record of the visitor, and will need to be all details will need to be entered again. 
 
 ## Looking up attendance history
 
@@ -135,8 +131,6 @@ Each table shows monthly counts for **Bro**, **Sis**, **Youth**, **Visitors** an
 - **Audio** counts online members and visitors.
 - The other columns count in-person attendance.
 - Monthly and yearly totals add attendances across sessions, not unique individuals.
-
-The supplied version displays these reports on screen but has no dedicated CSV or PDF report-download button.
 
 ## Importing and exporting members
 
@@ -175,6 +169,7 @@ This export contains names, statuses and relationship text. It does **not** expo
 3. Paste the copied JSON text into a secure document or note and keep it outside the iPad.
 
 ### Restore a backup
+## See Nick before doing this!!
 
 1. Open **Data**.
 2. Paste saved JSON into **Paste A Backup Here To Restore**.
@@ -183,25 +178,13 @@ This export contains names, statuses and relationship text. It does **not** expo
 
 > **Warning:** Restoring replaces the currently loaded local records. Save a separate backup first. Backup content includes personal and attendance information.
 
-## Optional Google Sheets synchronisation
+## Best practice use
 
-Sunday Roll can work offline without Google Sheets. Sync is optional and **manual**, using the orange **Sync** button.
-
-### Connect a spreadsheet
-
-1. Create a Google spreadsheet with three tabs named exactly **Members**, **Attendance** and **Visitors**.
-2. Open **Data** in Sunday Roll and expand **Setup Steps And Script**.
-3. Tap **Copy Script**.
-4. In Google Sheets, select **Extensions → Apps Script** and paste the script.
-5. Change `ACCESS_CODE` from the default to a private code and save.
-6. Deploy the script as a **Web app**, using **Execute as: Me** and **Who has access: Anyone**, as specified in the app's setup instructions.
-7. Copy the deployed Web app URL ending in `/exec`.
-8. Back in **Data**, enter the **Web App URL** and matching **Access Code**, then tap **Save And Connect**.
-9. Tap **Sync** and check the status message.
-
-**Administrator note:** The code expects **Members A–K**, **Attendance A–F** and **Visitors A–H**. Its visible setup instructions do not provide all spreadsheet header names. Verify the sheet layout and access permissions before using real member data. A deployment accessible to **Anyone** presents a privacy/security risk even when an access code is required.
-
-When using more than one device, sync before and after edits and avoid simultaneous changes to the same records.
+- Verify the **date** and **Morning/Afternoon** selection before marking attendance.
+- Check member and visitor totals at the end of each session.
+- Keep regular backups outside the iPad by pressing the sync button frequently.
+- Limit access to member and attendance information eg Ensure iPad has passcode set, don't share setup Access Code etc.
+- Confirm a successful sync before changing devices.
 
 ## Troubleshooting
 
@@ -212,16 +195,5 @@ When using more than one device, sync before and after edits and avoid simultane
 | Import fails | Use `.csv` or `.xlsx` with a header row; convert old `.xls` files. |
 | Sync is unavailable | Configure the **Web App URL** and **Access Code** on **Data**. |
 | Sync reports an error | Check the `/exec` URL, Apps Script deployment access, code and exact tab names. |
-| Records disappear after clearing browser data | Restore a saved backup or retrieve records from the configured Google sheet if available. |
+| Records disappear after clearing browser data | Restore a saved backup or retrieve records from the configured Google sheet if available. |---
 
-## Good practice
-
-- Verify the **date** and **Morning/Afternoon** selection before marking attendance.
-- Check member and visitor totals at the end of each session.
-- Keep regular backups outside the iPad.
-- Limit access to member and attendance information.
-- Confirm a successful sync before changing devices.
-
----
-
-*Source: supplied `index.html` Sunday Roll application code. This manual documents its visible interface and implemented logic.*
